@@ -240,8 +240,9 @@
       body > *:not(#print-area) {
         display: none !important;
       }
-      #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal, #access-request-modal { 
+      #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal, #access-request-modal, #portfolio-mode-toggle-btn, body.is-admin-authorized #portfolio-mode-toggle-btn, .mode-floating-btn, .editor-only { 
         display: none !important; 
+        visibility: hidden !important;
       }
       #print-area {
         display: block !important;
@@ -303,6 +304,56 @@
         linear-gradient(135deg, rgba(255, 238, 245, 0.96) 0%, rgba(236, 244, 255, 0.96) 50%, rgba(235, 250, 244, 0.96) 100%);
       background-size: 24px 24px, 24px 24px, 100% 100%;
     }
+
+    /* ⭐️ DEXIN DM-1200V 실물감 3D 계산기 버튼 & LCD 스타일 */
+    .dexin-key {
+      position: relative;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', 'Pretendard', sans-serif;
+      font-weight: 700;
+      user-select: none;
+      cursor: pointer;
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.06s ease, filter 0.08s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      text-align: center;
+    }
+    .dexin-key-black {
+      background: linear-gradient(180deg, #F3F5F9 0%, #E5E9F0 100%);
+      color: #262A34;
+      border: 1px solid #CFD5E0;
+      box-shadow: 0 3.5px 0 #C2C9D6, 0 5px 6px rgba(38, 42, 52, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .dexin-key-num {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F5F7FA 100%);
+      color: #1A1D24;
+      border: 1px solid #DCE1EA;
+      box-shadow: 0 3.5px 0 #CDD4E0, 0 5px 6px rgba(38, 42, 52, 0.10), inset 0 1px 0 #FFFFFF;
+    }
+    .dexin-key-red {
+      background: linear-gradient(180deg, #E2586A 0%, #C63A4E 100%);
+      color: #FFFFFF;
+      border: 1px solid #A82B3D;
+      box-shadow: 0 3.5px 0 #912131, 0 5px 6px rgba(168, 43, 61, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .dexin-key:hover {
+      filter: brightness(0.98);
+    }
+    .dexin-key:active,
+    .dexin-key.is-pressed {
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 0.5px 0 #C2C9D6, 0 1px 2px rgba(38, 42, 52, 0.12), inset 0 2px 4px rgba(0, 0, 0, 0.10) !important;
+      filter: brightness(0.96);
+    }
+    .dexin-lcd-blink {
+      animation: dexinLcdFlash 0.07s ease-out;
+    }
+    @keyframes dexinLcdFlash {
+      0% { opacity: 0.22; }
+      100% { opacity: 1; }
+    }
   </style>
 </head>
 <body class="text-[#2A2433] antialiased font-sans pb-24 relative" style="background: linear-gradient(135deg, #FFEFF5 0%, #EDF5FF 50%, #ECFAF4 100%);">
@@ -342,33 +393,35 @@
         </svg>
       </div>
 
-      <!-- 마우스를 따라다니는 은은한 파스텔 스포트라이트 -->
+      <!-- 마우스를 따라다니는 은은한 파스텔 스포트라이트 (GPU translate3d 직결) -->
       <div
         id="cad-cursor-glow"
-        class="absolute w-[380px] h-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-2xl will-change-transform"
-        style="left: 50%; top: 50%; background: radial-gradient(circle, rgba(255, 198, 224, 0.55) 0%, rgba(182, 224, 255, 0.35) 50%, transparent 75%);"
+        class="absolute top-0 left-0 w-[340px] h-[340px] rounded-full opacity-50 blur-2xl will-change-transform pointer-events-none"
+        style="transform: translate3d(-9999px, -9999px, 0); background: radial-gradient(circle, rgba(255, 198, 224, 0.55) 0%, rgba(182, 224, 255, 0.35) 50%, transparent 75%);"
       ></div>
 
-      <!-- 마우스를 살짝 따라다니는 비눗방울(버블) 트레일 레이어 -->
-      <div id="cad-bubble-layer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+      <!-- 마우스를 즉각 따라다니는 GPU 캔버스 비눗방울(버블) 트레일 레이어 -->
+      <div id="cad-bubble-layer" class="absolute inset-0 overflow-hidden pointer-events-none">
+        <canvas id="cad-bubble-canvas" class="w-full h-full block pointer-events-none"></canvas>
+      </div>
 
-      <!-- ⭐️ [AutoCAD 조준창(Crosshair) & AutoSnap 표식기 오버레이] ⭐️ -->
-      <div id="cad-crosshair-overlay" class="absolute inset-0 overflow-hidden opacity-75 transition-opacity duration-300">
+      <!-- ⭐️ [AutoCAD 조준창(Crosshair) & AutoSnap 표식기 오버레이 (0ms 즉각 반응)] ⭐️ -->
+      <div id="cad-crosshair-overlay" class="absolute inset-0 overflow-hidden opacity-75 pointer-events-none">
         <!-- 수평/수직 조준선 -->
-        <div id="cad-crosshair-x" class="absolute left-0 right-0 h-px bg-[#6E647D]/30 will-change-transform" style="top: 50%;"></div>
-        <div id="cad-crosshair-y" class="absolute top-0 bottom-0 w-px bg-[#6E647D]/30 will-change-transform" style="left: 50%;"></div>
+        <div id="cad-crosshair-x" class="absolute top-0 left-0 right-0 h-px bg-[#6E647D]/30 will-change-transform" style="transform: translate3d(0, 50vh, 0);"></div>
+        <div id="cad-crosshair-y" class="absolute top-0 bottom-0 left-0 w-px bg-[#6E647D]/30 will-change-transform" style="transform: translate3d(50vw, 0, 0);"></div>
         <!-- 중앙 피크박스(Pickbox) 조준 사각형 -->
         <div
           id="cad-pickbox"
-          class="absolute w-3.5 h-3.5 -translate-x-1/2 -translate-y-1/2 border border-[#2A2433]/65 bg-white/30 will-change-transform"
-          style="left: 50%; top: 50%;"
+          class="absolute top-0 left-0 w-3.5 h-3.5 border border-[#2A2433]/65 bg-white/30 will-change-transform"
+          style="transform: translate3d(calc(50vw - 7px), calc(50vh - 7px), 0);"
         ></div>
 
-        <!-- AutoSnap 표식기 (가장 가까운 CAD 그리드 교차점에 자석처럼 스냅) -->
+        <!-- AutoSnap 표식기 (가장 가까운 CAD 그리드 교차점에 0ms 지연으로 자석 스냅) -->
         <div
           id="cad-autosnap-marker"
-          class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-all duration-100 ease-out"
-          style="left: 50%; top: 50%;"
+          class="absolute top-0 left-0 pointer-events-none will-change-transform"
+          style="transform: translate3d(calc(50vw - 8px), calc(50vh - 8px), 0);"
         >
           <div class="w-4 h-4 border-2 border-emerald-500 bg-emerald-400/20 shadow-[0_0_8px_rgba(16,185,129,0.45)] rotate-0"></div>
           <span
@@ -637,16 +690,33 @@
       <div class="max-w-7xl mx-auto px-6 sm:px-8">
         <div class="reveal-anim bg-white/85 backdrop-blur-md p-8 sm:p-12 border border-white rounded-[2rem] shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-7 space-y-5">
-            <div class="inline-flex items-center gap-2 text-xs font-mono uppercase text-[#C96A88] font-semibold">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#C96A88]"></span>
-              Candidate Profile · 신입 지원자 소개
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
+              <!-- 신입 지원자 증명사진 프레임 -->
+              <div class="w-24 h-32 sm:w-28 sm:h-36 rounded-2xl overflow-hidden border-2 border-white ring-1 ring-[#E4D9F0] shadow-[0_12px_28px_-8px_rgba(42,36,51,0.22)] bg-white shrink-0">
+                <img
+                  src="assets/profile_photo.jpg"
+                  alt="조재형 프로필 사진"
+                  class="w-full h-full object-cover object-top"
+                />
+              </div>
+
+              <div class="space-y-3 min-w-0">
+                <div class="inline-flex items-center gap-2 text-xs font-mono uppercase text-[#C96A88] font-semibold">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#C96A88]"></span>
+                  Candidate Profile · 신입 지원자 소개
+                </div>
+                <h2 id="web-profile-name" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#2A2433] font-display break-keep pastel-watercolor-glow-soft">
+                  조재형 <span id="web-profile-title" class="text-base font-normal text-[#6E647D] font-sans">| 신입 실내건축 디자이너</span>
+                </h2>
+                <div class="flex flex-wrap items-center gap-2 text-[11.5px] font-mono font-bold">
+                  <span class="px-2.5 py-1 rounded-full bg-[#FFF0F6] border border-[#F3C8DA] text-[#B54F78]">혈액형 O형</span>
+                  <span class="px-2.5 py-1 rounded-full bg-[#F2EEFF] border border-[#DDD2F7] text-[#6B54B8]">MBTI : ENFJ</span>
+                </div>
+                <p id="web-profile-intro" class="text-[#4E445E] text-sm sm:text-base font-light leading-relaxed break-keep">
+                  “성실하고 활발한 성격을 바탕으로, 꼼꼼한 도면 작업과 원활한 현장·팀 소통을 실천하는 신입 실내건축 디자이너입니다.”
+                </p>
+              </div>
             </div>
-            <h2 id="web-profile-name" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#2A2433] font-display break-keep pastel-watercolor-glow-soft">
-              조재형 <span id="web-profile-title" class="text-base font-normal text-[#6E647D] font-sans">| 신입 실내건축 디자이너</span>
-            </h2>
-            <p id="web-profile-intro" class="text-[#4E445E] text-sm sm:text-base font-light leading-relaxed break-keep">
-              “성실하고 활발한 성격을 바탕으로, 꼼꼼한 도면 작업과 원활한 현장·팀 소통을 실천하는 신입 실내건축 디자이너입니다.”
-            </p>
 
             <div class="space-y-3 pt-2">
               <span class="text-xs font-mono font-semibold text-[#2A2433] uppercase block">Software Proficiency:</span>
@@ -758,10 +828,10 @@
             <div class="text-[10px] font-mono uppercase tracking-wider text-[#6E647D] font-semibold px-1">Projects Viewer</div>
             <div class="flex flex-col gap-1.5 font-mono text-[11px]">
               <button type="button" onclick="runSideCommand('p1')" class="w-full px-3 py-2 bg-[#F4F8FF] hover:bg-[#E2EEFF] border border-[#DCE7FA] text-[#2A2433] rounded-xl text-left cursor-pointer transition-colors truncate">
-                🏛️ 01. 헤어살롱 라운지
+                ✨ 01. 뷰티 팝업스토어
               </button>
               <button type="button" onclick="runSideCommand('p2')" class="w-full px-3 py-2 bg-[#F4F8FF] hover:bg-[#E2EEFF] border border-[#DCE7FA] text-[#2A2433] rounded-xl text-left cursor-pointer transition-colors truncate">
-                ✨ 02. 뷰티 팝업스토어
+                🏛️ 02. 헤어살롱 라운지
               </button>
             </div>
           </div>
@@ -834,18 +904,44 @@
 
     <!-- ⭐️ [우측 축소판 스케치업(Mini SketchUp) 오른쪽 상하 꽉 채움 · R 사각형 & P Push/Pull 돌출 (접기/펼치기 · 인쇄 시 자동 숨김)] ⭐️ -->
     <aside id="mini-sketchup-dock" class="fixed right-0 top-0 bottom-11 z-[45] flex items-stretch pointer-events-none">
-      <!-- 열기/접기 토글 탭 -->
-      <button
-        type="button"
-        onclick="toggleMiniSketchUp()"
-        id="mini-su-toggle-btn"
-        class="pointer-events-auto self-start mt-24 px-2.5 py-4 bg-[#2A2433] hover:bg-[#C96A88] text-white border border-r-0 border-white/30 rounded-l-2xl shadow-lg flex flex-col items-center gap-1.5 text-[11px] font-mono font-bold transition-colors cursor-pointer"
-        title="축소판 스케치업 열기 / 접기"
-      >
-        <span>🧊</span>
-        <span class="hidden sm:inline [writing-mode:vertical-rl] tracking-widest uppercase text-[10px]">SU 3D</span>
-        <span id="mini-su-arrow" class="text-[10px]">▶</span>
-      </button>
+      <!-- 열기/접기 토글 탭 스택 (SU 3D + 바로 밑 공책 NOTE) -->
+      <div class="self-start mt-24 flex flex-col gap-2 pointer-events-none">
+        <button
+          type="button"
+          onclick="toggleMiniSketchUp()"
+          id="mini-su-toggle-btn"
+          class="pointer-events-auto px-2.5 py-4 bg-[#2A2433] hover:bg-[#C96A88] text-white border border-r-0 border-white/30 rounded-l-2xl shadow-lg flex flex-col items-center gap-1.5 text-[11px] font-mono font-bold transition-colors cursor-pointer"
+          title="축소판 스케치업 열기 / 접기"
+        >
+          <span>🧊</span>
+          <span class="hidden sm:inline [writing-mode:vertical-rl] tracking-widest uppercase text-[10px]">SU 3D</span>
+          <span id="mini-su-arrow" class="text-[10px]">▶</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleNotebookPanel()"
+          id="notebook-toggle-btn"
+          class="pointer-events-auto px-2.5 py-4 bg-[#2A2433] hover:bg-[#8D74D6] text-white border border-r-0 border-white/30 rounded-l-2xl shadow-lg flex flex-col items-center gap-1.5 text-[11px] font-mono font-bold transition-colors cursor-pointer"
+          title="공책(별빛 노트) 열기 / 접기"
+        >
+          <span>📓</span>
+          <span class="hidden sm:inline [writing-mode:vertical-rl] tracking-widest uppercase text-[10px]">NOTE</span>
+          <span id="notebook-arrow" class="text-[10px]">◀</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleCalcPanel()"
+          id="calc-toggle-btn"
+          class="pointer-events-auto px-2.5 py-4 bg-[#2A2433] hover:bg-[#C72C33] text-white border border-r-0 border-white/30 rounded-l-2xl shadow-lg flex flex-col items-center gap-1.5 text-[11px] font-mono font-bold transition-colors cursor-pointer"
+          title="전자 계산기(DM-1200V) 열기 / 접기"
+        >
+          <span>🧮</span>
+          <span class="hidden sm:inline [writing-mode:vertical-rl] tracking-widest uppercase text-[10px]">CALC</span>
+          <span id="calc-arrow" class="text-[10px]">◀</span>
+        </button>
+      </div>
 
       <!-- 스케치업 본체 -->
       <div
@@ -909,6 +1005,187 @@
         <div class="text-[10px] font-mono text-[#6E647D] flex items-center justify-between pt-1 border-t border-[#ECE4F3]">
           <span><b>R</b> 사각 · <b>P</b> 돌출 · <b>S</b> 선택 · <b>M</b> 이동 · <b>G</b> 그룹</span>
           <button type="button" onclick="undoMiniSuBox()" class="text-[#C96A88] hover:underline font-bold cursor-pointer shrink-0">↩ 취소</button>
+        </div>
+      </div>
+
+      <!-- ⭐️ [공책(원고지·모눈 노트) 레이아웃 본체 — 1:1 정사각형 칸 · 한 글자씩 자동 맞춤 · 양면 1·2페이지] ⭐️ -->
+      <div
+        id="notebook-panel"
+        class="hidden pointer-events-auto w-[360px] sm:w-[540px] h-full bg-white/95 backdrop-blur-md border-l border-[#E7DFF0] shadow-2xl p-3 flex flex-col justify-between gap-2 text-xs"
+      >
+        <!-- 상단 헤더 -->
+        <div class="flex items-center justify-between border-b border-[#ECE4F3] pb-2 shrink-0">
+          <div class="flex items-center gap-1.5 font-mono font-bold text-[#2A2433]">
+            <span class="w-2.5 h-2.5 rounded-full" style="background: linear-gradient(135deg, #D86C94, #8D74D6);"></span>
+            <span>DESIGN NOTEBOOK</span>
+            <span class="text-[9.5px] font-normal text-[#7A6B8F] hidden sm:inline">· 별빛 줄노트</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="notebook-save-status" class="text-[10px] font-mono text-[#7A6B8F]">자동 저장</span>
+            <button type="button" onclick="clearNotebookPages()" class="px-2 py-0.5 rounded-md bg-[#FFF0F6] hover:bg-[#FCE0EC] border border-[#F3C8DA] text-[#B54F78] text-[10px] font-mono font-bold cursor-pointer">지우기</button>
+            <button type="button" onclick="toggleNotebookPanel()" class="px-2 py-0.5 rounded-md bg-[#F4F0F8] hover:bg-[#E7DFF0] text-[#2A2433] text-[10px] font-bold cursor-pointer">✕</button>
+          </div>
+        </div>
+
+        <!-- 중앙 공책 전체 스프레드 (노트 전체에 별내리는 밤하늘 영상 풀채움 + 좌측 줄무늬 메모) -->
+        <div
+          id="notebook-spread-wrap"
+          class="relative flex-1 min-h-0 rounded-xl border border-[#433763]/60 shadow-inner p-3 flex flex-col justify-between overflow-hidden"
+          style="background: linear-gradient(180deg, rgba(16,18,48,0.88) 0%, rgba(36,29,76,0.82) 55%, rgba(74,48,100,0.78) 85%, rgba(114,68,112,0.74) 100%);"
+        >
+          <!-- 노트 전체 배경: 별 내리는 밤하늘 영상 풀스크린 캔버스 -->
+          <canvas id="notebook-night-canvas" class="absolute inset-0 w-full h-full block opacity-100 pointer-events-none"></canvas>
+
+          <div class="relative z-10 flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+            <!-- 상단 밤하늘 감상 여백 (초승달·유성우가 가리지 않도록 비워둠) -->
+            <div class="flex justify-end shrink-0 pointer-events-none">
+              <span class="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-[9.5px] font-mono text-white/90 tracking-wider">
+                ✦ STARFALL NIGHT
+              </span>
+            </div>
+
+            <!-- 하단 가로형 시/메모 영역 (썼다 지웠다 · 자동 저장) -->
+            <div class="mt-auto h-[64%] w-full flex flex-col rounded-xl bg-gradient-to-t from-[#120E24]/60 via-[#181330]/35 to-transparent px-3 pt-3 pb-1.5">
+              <textarea
+                id="notebook-page-1"
+                oninput="saveNotebookPages()"
+                placeholder="여기에 메모를 적어보세요"
+                class="w-full h-full bg-transparent resize-none focus:outline-none text-[13.5px] text-white/95 placeholder-white/45 font-sans leading-[1.8] tracking-normal overflow-y-auto px-1"
+                style="text-shadow: 0 1px 6px rgba(10, 8, 28, 0.9);"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- 공책 하단 은은한 구분선 + 1 페이지 숫자 -->
+          <div class="relative z-10 mt-1.5 pt-1 border-t border-white/15 flex items-center justify-between px-2 shrink-0">
+            <span class="text-[11px] font-mono font-extrabold text-white/90">1</span>
+            <span class="text-[10px] font-mono font-semibold text-pink-100/80">✦ Starry Sky</span>
+          </div>
+        </div>
+
+        <!-- 하단 네비게이션 바 -->
+        <div class="pt-1.5 border-t border-[#ECE4F3] flex items-center justify-between text-[11px] font-mono shrink-0">
+          <span class="text-[#6E647D] text-[10px]">줄무늬 노트 · 자유 입력 및 자동 저장</span>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="notebook-pg-btn-1"
+              onclick="focusNotebookPage(1)"
+              class="w-7 h-7 rounded-full font-extrabold text-xs text-white shadow-xs cursor-pointer transition-all"
+              style="background: linear-gradient(135deg, #D86C94, #8D74D6);"
+            >
+              1
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ⭐️ [화이트 미니멀 대형 모니터 전자 계산기 패널 (노트 바로 밑 탭)] ⭐️ -->
+      <div
+        id="calc-panel"
+        class="hidden pointer-events-auto w-[348px] sm:w-[390px] h-full bg-white/95 backdrop-blur-md border-l border-[#E7DFF0] shadow-2xl p-3 flex flex-col justify-between gap-2 text-xs"
+      >
+        <!-- 상단 컨트롤 바 -->
+        <div class="flex items-center justify-between border-b border-[#ECE4F3] pb-2 shrink-0">
+          <div class="flex items-center gap-1.5 font-mono font-bold text-[#2A2433]">
+            <span class="w-2.5 h-2.5 rounded-full" style="background: linear-gradient(135deg, #D86C94, #8D74D6);"></span>
+            <span>CALCULATOR</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="calc-sound-btn" onclick="toggleCalcSound()" title="버튼 클릭음 켜기/끄기" class="px-2 py-0.5 rounded-md bg-[#F4F0F8] hover:bg-[#E7DFF0] text-[#2A2433] text-[10.5px] font-mono font-bold cursor-pointer">🔊 소리 ON</button>
+            <button type="button" onclick="toggleCalcPanel()" class="px-2 py-0.5 rounded-md bg-[#F4F0F8] hover:bg-[#E7DFF0] text-[#2A2433] text-[10px] font-bold cursor-pointer">✕</button>
+          </div>
+        </div>
+
+        <!-- 새것처럼 깨끗한 퓨어 화이트 계산기 본체 + 초대형 모니터 -->
+        <div class="flex-1 min-h-0 flex items-center justify-center overflow-y-auto py-1">
+          <div class="w-full rounded-[24px] overflow-hidden border border-[#DCE2EC] shadow-[0_20px_44px_-12px_rgba(42,36,51,0.18),inset_0_1px_0_#FFFFFF] flex flex-col" style="background: linear-gradient(165deg, #FFFFFF 0%, #FAFBFD 65%, #F2F5FA 100%);">
+            <!-- 상단 화이트 초대형 모니터 영역 (브랜드 표기 없음) -->
+            <div class="px-4 pt-4 pb-3">
+              <!-- 미세 솔라 바 + 12 DIGITS -->
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[9px] font-mono font-bold tracking-[0.2em] text-[#9AA2B2] uppercase">12 DIGITS</span>
+                <div class="w-20 h-3.5 rounded border border-[#D4DBE6] overflow-hidden" style="background: linear-gradient(90deg, #4B4E57 0%, #5F636E 25%, #4B4E57 50%, #5F636E 75%, #4B4E57 100%);"></div>
+              </div>
+
+              <!-- 대형 크리스탈 LCD 모니터 -->
+              <div class="rounded-2xl p-1.5 border border-[#DCE2EC] bg-white shadow-inner">
+                <div class="relative rounded-xl px-3.5 py-3 min-h-[104px] flex flex-col justify-between border border-[#CBD4C7] shadow-[inset_0_3px_8px_rgba(30,40,32,0.14)] overflow-hidden" style="background: linear-gradient(180deg, #EDF3EA 0%, #E1EAE0 100%);">
+                  <!-- LCD 상단 상태 인디케이터 (M / GT / 연산식) -->
+                  <div class="flex items-center justify-between text-[11px] font-mono font-extrabold text-[#2F3A2D]/85 h-4">
+                    <div class="flex items-center gap-2">
+                      <span id="calc-ind-m" class="opacity-15">M</span>
+                      <span id="calc-ind-gt" class="opacity-15">GT</span>
+                      <span id="calc-ind-err" class="opacity-0 text-[#C63A4E]">ERR</span>
+                    </div>
+                    <span id="calc-expr-line" class="text-[12px] text-[#465544]/85 truncate max-w-[210px]"></span>
+                  </div>
+                  <!-- 초대형 12자리 숫자 모니터 -->
+                  <div id="calc-lcd-display" class="text-right font-mono font-extrabold text-[38px] leading-none tracking-tight text-[#1A241A] truncate select-all pt-2" style="font-variant-numeric: tabular-nums;">0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 하단 퓨어 화이트 키패드 본체 -->
+            <div class="px-3.5 pt-1 pb-4 space-y-2">
+              <!-- 상단 EX / OFF -->
+              <div class="grid grid-cols-6 gap-1.5 items-center">
+                <div class="col-span-4"></div>
+                <button type="button" data-ckey="EX" onclick="calcPress('EX', this)" class="dexin-key dexin-key-black h-7 text-[10px]">EX</button>
+                <button type="button" data-ckey="OFF" onclick="calcPress('OFF', this)" class="dexin-key dexin-key-black h-7 text-[10px]">OFF</button>
+              </div>
+
+              <!-- 1행: MU / MC / MR / M- / M+ / GT -->
+              <div class="grid grid-cols-6 gap-1.5">
+                <button type="button" data-ckey="MU" onclick="calcPress('MU', this)" class="dexin-key dexin-key-black h-7 text-[10px]">MU</button>
+                <button type="button" data-ckey="MC" onclick="calcPress('MC', this)" class="dexin-key dexin-key-black h-7 text-[10px]">MC</button>
+                <button type="button" data-ckey="MR" onclick="calcPress('MR', this)" class="dexin-key dexin-key-black h-7 text-[10px]">MR</button>
+                <button type="button" data-ckey="M-" onclick="calcPress('M-', this)" class="dexin-key dexin-key-black h-7 text-[10px]">M−</button>
+                <button type="button" data-ckey="M+" onclick="calcPress('M+', this)" class="dexin-key dexin-key-black h-7 text-[10px]">M+</button>
+                <button type="button" data-ckey="GT" onclick="calcPress('GT', this)" class="dexin-key dexin-key-black h-7 text-[10px]">GT</button>
+              </div>
+
+              <!-- 2~5행 메인 키패드 (4행 × 6열, '+' 버튼 세로 2칸 통합) -->
+              <div class="grid grid-cols-6 gap-1.5" style="grid-auto-rows: 40px;">
+                <!-- Row 2 -->
+                <button type="button" data-ckey="BS" onclick="calcPress('BS', this)" class="dexin-key dexin-key-black text-xs" title="한 자리 지우기 (Backspace)">▶</button>
+                <button type="button" data-ckey="7" onclick="calcPress('7', this)" class="dexin-key dexin-key-num text-base">7</button>
+                <button type="button" data-ckey="8" onclick="calcPress('8', this)" class="dexin-key dexin-key-num text-base">8</button>
+                <button type="button" data-ckey="9" onclick="calcPress('9', this)" class="dexin-key dexin-key-num text-base">9</button>
+                <button type="button" data-ckey="%" onclick="calcPress('%', this)" class="dexin-key dexin-key-black text-sm">%</button>
+                <button type="button" data-ckey="SQRT" onclick="calcPress('SQRT', this)" class="dexin-key dexin-key-black text-sm">√</button>
+
+                <!-- Row 3 -->
+                <button type="button" data-ckey="SIGN" onclick="calcPress('SIGN', this)" class="dexin-key dexin-key-black text-xs">+/−</button>
+                <button type="button" data-ckey="4" onclick="calcPress('4', this)" class="dexin-key dexin-key-num text-base">4</button>
+                <button type="button" data-ckey="5" onclick="calcPress('5', this)" class="dexin-key dexin-key-num text-base">5</button>
+                <button type="button" data-ckey="6" onclick="calcPress('6', this)" class="dexin-key dexin-key-num text-base">6</button>
+                <button type="button" data-ckey="*" onclick="calcPress('*', this)" class="dexin-key dexin-key-black text-base">×</button>
+                <button type="button" data-ckey="/" onclick="calcPress('/', this)" class="dexin-key dexin-key-black text-base">÷</button>
+
+                <!-- Row 4 -->
+                <button type="button" data-ckey="CE" onclick="calcPress('CE', this)" class="dexin-key dexin-key-red text-[10px] leading-tight">CE<br/>C</button>
+                <button type="button" data-ckey="1" onclick="calcPress('1', this)" class="dexin-key dexin-key-num text-base">1</button>
+                <button type="button" data-ckey="2" onclick="calcPress('2', this)" class="dexin-key dexin-key-num text-base">2</button>
+                <button type="button" data-ckey="3" onclick="calcPress('3', this)" class="dexin-key dexin-key-num text-base">3</button>
+                <button type="button" data-ckey="+" onclick="calcPress('+', this)" class="dexin-key dexin-key-black text-xl row-span-2">+</button>
+                <button type="button" data-ckey="-" onclick="calcPress('-', this)" class="dexin-key dexin-key-black text-lg">−</button>
+
+                <!-- Row 5 -->
+                <button type="button" data-ckey="AC" onclick="calcPress('AC', this)" class="dexin-key dexin-key-red text-[10px] leading-tight">ON<br/>AC</button>
+                <button type="button" data-ckey="0" onclick="calcPress('0', this)" class="dexin-key dexin-key-num text-base">0</button>
+                <button type="button" data-ckey="00" onclick="calcPress('00', this)" class="dexin-key dexin-key-num text-sm">00</button>
+                <button type="button" data-ckey="." onclick="calcPress('.', this)" class="dexin-key dexin-key-num text-lg">·</button>
+                <button type="button" data-ckey="=" onclick="calcPress('=', this)" class="dexin-key dexin-key-black text-lg">=</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 하단 안내 -->
+        <div class="pt-1.5 border-t border-[#ECE4F3] flex items-center justify-between text-[10px] font-mono text-[#6E647D] shrink-0">
+          <span>키보드 숫자패드 · Enter · Esc 지원</span>
+          <span class="font-bold text-[#2A2433]">12 DIGITS</span>
         </div>
       </div>
     </aside>
@@ -2679,101 +2956,8 @@
 
     let PROJECTS = [
   {
-    "id": "proj-01-vmd",
-    "number": "PROJECT 01",
-    "categoryTag": "상업 · 뷰티 & 헤어살롱",
-    "categoryName": "상업 · 뷰티 & 헤어살롱",
-    "title": "프리미엄 헤어살롱 & 뷰티 라운지",
-    "designer": "조재형",
-    "year": "작업기간: 2일",
-    "area": "66.12㎡ (20py)",
-    "location": "프리미엄 헤어살롱 & 뷰티 공간 기획",
-    "tools": [
-      "AutoCAD",
-      "SketchUp",
-      "D5 Render",
-      "Gemini",
-      "ChatGPT"
-    ],
-    "concept": "본 이미지는 실내건축산업기사 실기문제를 기반으로 한 포트폴리오 샘플입니다.\n- 평면도(Auto CAD)\n- 천장도(Auto CAD)\n- 입면도(Auto CAD)\n- 투시도(SketchUp)\n- 실시간렌더링(D5RENDER)\n-AI렌더링 리터치(제미나이)",
-    "features": [
-      "리셉션-경대 시술대-샴푸실-조색실 기능별 조닝 및 고객/디자이너 1,500mm 분리 동선",
-      "고연색성(CRI 92+) 다운라이트 및 샴푸실 눈부심 차단 간접 코브 조명(3000K) 계획",
-      "내화학성 인조대리석 상판 및 실리콘 방수 가스켓 히든 결구 디테일"
-    ],
-    "materials": [
-      "Warm Beige Stucco",
-      "Natural Oak Wood",
-      "Low-Glare Cove LED",
-      "Chemical-resistant Marble"
-    ],
-    "renders": [
-      {
-        "id": "r1",
-        "title": "3D 하이퍼리얼 주간 메인 투시도",
-        "desc": "살롱 전체의 공간감과 웜 베이지 톤앤매너, 정갈한 경대 레이아웃을 한눈에 담아낸 대표 메인 투시도입니다. 공간에 들어선 고객이 느낄 편안하고 세련된 미니멀 살롱 무드를 사실적으로 전달합니다.",
-        "image": "assets/user_drawings/salon_render_01.png",
-        "isCustom": true
-      },
-      {
-        "id": "r2",
-        "title": "3D 야간 조명 씬 (Night Ambience View)",
-        "desc": "일몰 후 살롱 내부의 감성적인 조도 연출을 시각화한 씬입니다. 경대 거울의 백라이트 간접등과 샴푸실 코브 조명이 어둠 속에서 은은한 온기를 발산하며, 프라이빗하고 편안한 야간 힐링 살롱 무드를 자아냅니다.",
-        "image": "assets/user_drawings/salon_render_02.png",
-        "isCustom": true
-      }
-    ],
-    "drawings": [
-      {
-        "id": "floor",
-        "key": "floor",
-        "title": "01. 평면도 (Floor Plan)",
-        "scale": "S = 1:50",
-        "desc": "출입구의 리셉션 카운터와 대기 라운지를 시작으로, 메인 경대(스타일링 존), 프라이빗 샴푸실, 약제 조색실을 유기적으로 조닝 배치한 평면 계획입니다. 고객 이동 동선과 헤어 디자이너의 작업 동선이 서로 겹치지 않도록 통로 폭을 여유롭게 확보하여 쾌적한 살롱 환경을 구축했습니다.",
-        "image": "assets/user_drawings/salon_floor_plan.png",
-        "enabled": true,
-        "isCustom": true,
-        "isDefault": true
-      },
-      {
-        "id": "ceiling",
-        "key": "ceiling",
-        "title": "02. 천장도 (Reflected Ceiling Plan)",
-        "scale": "S = 1:50",
-        "desc": "시술 경대 존에는 레일 조명 및 고연색성 매립형 다운라이트를 배치하고, 샴푸실은 고객 눈부심을 차단하기 위한 간접 라인 조명을 적용한 천장 설계입니다. 아늑한 살롱 무드 연출과 함께 정돈된 천장미를 완성했습니다.",
-        "image": "assets/user_drawings/salon_ceiling_plan.png",
-        "enabled": true,
-        "isCustom": true,
-        "isDefault": true
-      },
-      {
-        "id": "elevation",
-        "key": "elevation",
-        "title": "03. 입면도 (Elevation Plan - Styling Zone)",
-        "scale": "S = 1:30",
-        "desc": "A 입면도는 전면 출입구 및 카운터 라인을 설계하였으며, B 입면도는 웜 베이지 벽면 위 아치형 백라이트 경대 거울과 스타일링 체어가 조화된 메인 경대 존의 수직 입면 마감을 시각화했습니다.",
-        "image": "assets/user_drawings/salon_elevation_plan.png",
-        "enabled": true,
-        "isCustom": true,
-        "isDefault": true
-      },
-      {
-        "id": "detail",
-        "key": "detail",
-        "title": "04. 부분상세도 (Section Detail)",
-        "scale": "S = 1:10",
-        "desc": "샴푸실 하부 급배수 배관 매립 단면 및 경대 카운터 상판 방수 디테일을 정밀 축척으로 상세화한 도면입니다.",
-        "image": "assets/cad/p1_detail.svg?v=6",
-        "enabled": false,
-        "isCustom": false,
-        "isDefault": true
-      }
-    ],
-    "isCustom": true
-  },
-  {
     "id": "proj-02-beauty-popup",
-    "number": "PROJECT 02",
+    "number": "PROJECT 01",
     "categoryTag": "상업 · 뷰티 팝업스토어",
     "categoryName": "상업 · 뷰티 팝업스토어",
     "title": "2030 여성을 위한 뷰티 팝업스토어",
@@ -2919,6 +3103,99 @@
         "scale": "S = 1:10",
         "desc": "뷰티 팝업스토어 부분 상세도 (도면 작업 후 연결 예정)",
         "image": "assets/cad/p2_detail.svg?v=6",
+        "enabled": false,
+        "isCustom": false,
+        "isDefault": true
+      }
+    ],
+    "isCustom": true
+  },
+  {
+    "id": "proj-01-vmd",
+    "number": "PROJECT 02",
+    "categoryTag": "상업 · 뷰티 & 헤어살롱",
+    "categoryName": "상업 · 뷰티 & 헤어살롱",
+    "title": "프리미엄 헤어살롱 & 뷰티 라운지",
+    "designer": "조재형",
+    "year": "작업기간: 2일",
+    "area": "66.12㎡ (20py)",
+    "location": "프리미엄 헤어살롱 & 뷰티 공간 기획",
+    "tools": [
+      "AutoCAD",
+      "SketchUp",
+      "D5 Render",
+      "Gemini",
+      "ChatGPT"
+    ],
+    "concept": "본 이미지는 실내건축산업기사 실기문제를 기반으로 한 포트폴리오 샘플입니다.\n- 평면도(Auto CAD)\n- 천장도(Auto CAD)\n- 입면도(Auto CAD)\n- 투시도(SketchUp)\n- 실시간렌더링(D5RENDER)\n-AI렌더링 리터치(제미나이)",
+    "features": [
+      "리셉션-경대 시술대-샴푸실-조색실 기능별 조닝 및 고객/디자이너 1,500mm 분리 동선",
+      "고연색성(CRI 92+) 다운라이트 및 샴푸실 눈부심 차단 간접 코브 조명(3000K) 계획",
+      "내화학성 인조대리석 상판 및 실리콘 방수 가스켓 히든 결구 디테일"
+    ],
+    "materials": [
+      "Warm Beige Stucco",
+      "Natural Oak Wood",
+      "Low-Glare Cove LED",
+      "Chemical-resistant Marble"
+    ],
+    "renders": [
+      {
+        "id": "r1",
+        "title": "3D 하이퍼리얼 주간 메인 투시도",
+        "desc": "살롱 전체의 공간감과 웜 베이지 톤앤매너, 정갈한 경대 레이아웃을 한눈에 담아낸 대표 메인 투시도입니다. 공간에 들어선 고객이 느낄 편안하고 세련된 미니멀 살롱 무드를 사실적으로 전달합니다.",
+        "image": "assets/user_drawings/salon_render_01.png",
+        "isCustom": true
+      },
+      {
+        "id": "r2",
+        "title": "3D 야간 조명 씬 (Night Ambience View)",
+        "desc": "일몰 후 살롱 내부의 감성적인 조도 연출을 시각화한 씬입니다. 경대 거울의 백라이트 간접등과 샴푸실 코브 조명이 어둠 속에서 은은한 온기를 발산하며, 프라이빗하고 편안한 야간 힐링 살롱 무드를 자아냅니다.",
+        "image": "assets/user_drawings/salon_render_02.png",
+        "isCustom": true
+      }
+    ],
+    "drawings": [
+      {
+        "id": "floor",
+        "key": "floor",
+        "title": "01. 평면도 (Floor Plan)",
+        "scale": "S = 1:50",
+        "desc": "출입구의 리셉션 카운터와 대기 라운지를 시작으로, 메인 경대(스타일링 존), 프라이빗 샴푸실, 약제 조색실을 유기적으로 조닝 배치한 평면 계획입니다. 고객 이동 동선과 헤어 디자이너의 작업 동선이 서로 겹치지 않도록 통로 폭을 여유롭게 확보하여 쾌적한 살롱 환경을 구축했습니다.",
+        "image": "assets/user_drawings/salon_floor_plan.png",
+        "enabled": true,
+        "isCustom": true,
+        "isDefault": true
+      },
+      {
+        "id": "ceiling",
+        "key": "ceiling",
+        "title": "02. 천장도 (Reflected Ceiling Plan)",
+        "scale": "S = 1:50",
+        "desc": "시술 경대 존에는 레일 조명 및 고연색성 매립형 다운라이트를 배치하고, 샴푸실은 고객 눈부심을 차단하기 위한 간접 라인 조명을 적용한 천장 설계입니다. 아늑한 살롱 무드 연출과 함께 정돈된 천장미를 완성했습니다.",
+        "image": "assets/user_drawings/salon_ceiling_plan.png",
+        "enabled": true,
+        "isCustom": true,
+        "isDefault": true
+      },
+      {
+        "id": "elevation",
+        "key": "elevation",
+        "title": "03. 입면도 (Elevation Plan - Styling Zone)",
+        "scale": "S = 1:30",
+        "desc": "A 입면도는 전면 출입구 및 카운터 라인을 설계하였으며, B 입면도는 웜 베이지 벽면 위 아치형 백라이트 경대 거울과 스타일링 체어가 조화된 메인 경대 존의 수직 입면 마감을 시각화했습니다.",
+        "image": "assets/user_drawings/salon_elevation_plan.png",
+        "enabled": true,
+        "isCustom": true,
+        "isDefault": true
+      },
+      {
+        "id": "detail",
+        "key": "detail",
+        "title": "04. 부분상세도 (Section Detail)",
+        "scale": "S = 1:10",
+        "desc": "샴푸실 하부 급배수 배관 매립 단면 및 경대 카운터 상판 방수 디테일을 정밀 축척으로 상세화한 도면입니다.",
+        "image": "assets/cad/p1_detail.svg?v=6",
         "enabled": false,
         "isCustom": false,
         "isDefault": true
@@ -4899,7 +5176,7 @@
             @page { size: A4 landscape; margin: 8mm; }
             html, body { margin: 0 !important; padding: 0 !important; background: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             body > *:not(#print-area) { display: none !important; }
-            #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal { display: none !important; }
+            #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal, #access-request-modal, #portfolio-mode-toggle-btn, body.is-admin-authorized #portfolio-mode-toggle-btn, .mode-floating-btn, .editor-only { display: none !important; visibility: hidden !important; }
             #print-area { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
             .print-card-page {
               width: 100% !important;
@@ -4919,181 +5196,240 @@
       } else {
         dynamicStyle.innerHTML = `
           @media print {
-            @page { size: A4 portrait; margin: 8mm 10mm; }
-            html, body { margin: 0 !important; padding: 0 !important; background: white !important; }
+            @page { size: A4 portrait; margin: 7mm 8mm; }
+            html, body {
+              margin: 0 !important;
+              padding: 0 !important;
+              background: white !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
             body > *:not(#print-area) { display: none !important; }
-            #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal { display: none !important; }
+            #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal, #access-request-modal, #portfolio-mode-toggle-btn, body.is-admin-authorized #portfolio-mode-toggle-btn, .mode-floating-btn, .editor-only { display: none !important; visibility: hidden !important; }
             #print-area { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
             .resume-card-page {
               width: 100% !important;
-              height: 278mm !important;
-              max-height: 278mm !important;
+              height: 281mm !important;
+              max-height: 281mm !important;
               box-sizing: border-box !important;
               display: flex !important;
               flex-direction: column !important;
               justify-content: space-between !important;
               overflow: hidden !important;
               page-break-inside: avoid !important;
+              font-family: "Wanted Sans Variable", "Plus Jakarta Sans", Pretendard, sans-serif !important;
+            }
+            .resume-card-page * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
             }
           }
         `;
 
+        const rName = RESUME_DATA.name || '조재형';
+        const rTitle = RESUME_DATA.title || '신입 실내건축 · 공간 디자이너';
+        const rPhone = RESUME_DATA.phone || '010-6692-8750';
+        const rEmail = RESUME_DATA.email || 'andlsehrjatk1@gmail.com';
+        const rBirth = RESUME_DATA.birth || '';
+        const rAddress = RESUME_DATA.address || '';
+        const rIntro = RESUME_DATA.intro || '공간의 기능성과 사용자 동선을 분석하여, 정밀한 2D CAD 실시설계와 감각적인 3D 실시간 렌더링으로 현장 시공성과 완성도 높은 디자인을 구현하는 신입 실내건축 디자이너입니다.';
+        const rEdu = RESUME_DATA.education || [];
+        const rCerts = RESUME_DATA.certificates || [];
+        const rSoft = RESUME_DATA.software || [];
+        const rProjects = (PROJECTS || []).slice(0, 4);
+
         printArea.innerHTML = `
-          <!-- PAGE 1: 입사지원서 (1장에 꽉 찬 전문가 표준 양식) -->
-          <div class="resume-card-page" style="page-break-after: always; break-after: page;">
-            <div class="space-y-2">
-              <!-- 헤더 -->
-              <div class="border-b-2 border-stone-900 pb-1.5 flex justify-between items-end">
-                <div>
-                  <span class="text-[10px] font-mono uppercase text-stone-500 tracking-wider">${RESUME_DATA.title || 'Junior Interior Architect Resume'}</span>
-                  <h1 class="text-2xl font-bold tracking-tight text-stone-950 mt-0.5 font-display">입 사 지 원 서</h1>
-                  <p class="text-[11px] text-stone-600 font-light">신입 실내건축 / 공간 디자이너 지원</p>
-                </div>
-                <div class="text-right text-xs font-mono text-stone-600 space-y-0.5">
-                  <span class="font-bold text-stone-900 block">지원자 : ${RESUME_DATA.name || '조재형'}</span>
-                  <span class="text-[11px] text-stone-500">연락처 : ${RESUME_DATA.phone || '010-0000-0000'}</span>
-                </div>
-              </div>
-
-              <!-- 인적 사항 (표준 규격 일체형 테이블 - 성명 및 인적 칸 완벽 비례) -->
-              <table class="w-full border-collapse border border-stone-400 text-xs">
-                <tbody>
-                  <tr class="border-b border-stone-300">
-                    <td rowspan="3" class="w-[92px] bg-stone-50 border-r border-stone-300 p-1 text-center align-middle">
-                      <div class="w-[78px] h-[98px] mx-auto bg-stone-200 border border-stone-300 flex items-center justify-center text-stone-400 text-[10px] font-mono leading-tight">
-                        사진 첨부<br/>(3x4cm)
-                      </div>
-                    </td>
-                    <th class="w-16 bg-stone-100 border-r border-stone-300 px-2 py-1 text-stone-700 font-bold text-center">성명</th>
-                    <td class="w-36 border-r border-stone-300 px-2.5 py-1 font-bold text-sm text-stone-900">${RESUME_DATA.name || '조재형'}</td>
-                    <th class="w-20 bg-stone-100 border-r border-stone-300 px-2 py-1 text-stone-700 font-bold text-center">생년월일</th>
-                    <td class="px-2.5 py-1 font-mono text-stone-800 text-[11px]">${RESUME_DATA.birth || '2001. 00. 00'}</td>
-                  </tr>
-                  <tr class="border-b border-stone-300">
-                    <th class="bg-stone-100 border-r border-stone-300 px-2 py-1 text-stone-700 font-bold text-center">연락처</th>
-                    <td class="border-r border-stone-300 px-2.5 py-1 font-mono text-stone-800 text-[11px]">${RESUME_DATA.phone || '010-0000-0000'}</td>
-                    <th class="bg-stone-100 border-r border-stone-300 px-2 py-1 text-stone-700 font-bold text-center">이메일</th>
-                    <td class="px-2.5 py-1 font-mono text-stone-800 text-[11px]">${RESUME_DATA.email || 'designer.applicant@email.com'}</td>
-                  </tr>
-                  <tr>
-                    <th class="bg-stone-100 border-r border-stone-300 px-2 py-1 text-stone-700 font-bold text-center">주소</th>
-                    <td colspan="3" class="px-2.5 py-1 text-stone-800 text-[11px]">${RESUME_DATA.address || '서울특별시 마포구 양화로 000'}</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <!-- 01. 직무 역량 및 설계 철학 요약 -->
-              <div class="space-y-1">
-                <h3 class="text-[11px] font-bold text-stone-900 uppercase font-mono tracking-wider border-b border-stone-900 pb-0.5">
-                  01. 직무 역량 및 설계 철학 요약 (Professional Summary)
-                </h3>
-                <div class="bg-stone-50 border border-stone-200 px-2.5 py-1 text-stone-800 text-[10.5px] leading-relaxed font-light">
-                  “${RESUME_DATA.intro || '공간의 기능성과 사용자 동선을 분석하여, 정밀한 2D CAD 실시설계와 감각적인 3D 실시간 렌더링으로 현장 시공성과 완성도 높은 디자인을 구현하는 신입 실내건축 디자이너입니다.'}”
-                </div>
-              </div>
-
-              <!-- 02. 학력 및 전문 교육 이수 -->
-              <div class="space-y-1">
-                <h3 class="text-[11px] font-bold text-stone-900 uppercase font-mono tracking-wider border-b border-stone-900 pb-0.5">
-                  02. 학력 및 전문 교육 이수
-                </h3>
-                <table class="w-full text-xs text-left border border-stone-300">
-                  <thead class="bg-stone-100 font-mono text-stone-700 border-b border-stone-300 text-[10px]">
-                    <tr><th class="px-1.5 py-1 border-r w-32">기간</th><th class="px-1.5 py-1 border-r">기관 / 학교명</th><th class="px-1.5 py-1 border-r">전공 / 교육 과정</th><th class="px-1.5 py-1 w-20 text-center">구분</th></tr>
-                  </thead>
-                  <tbody class="divide-y divide-stone-200 text-stone-700 text-[10.5px]">
-                    ${(RESUME_DATA.education || []).map(e => `
-                      <tr>
-                        <td class="px-1.5 py-1 font-mono border-r">${e.period}</td>
-                        <td class="px-1.5 py-1 font-bold border-r text-stone-900">${e.school}</td>
-                        <td class="px-1.5 py-1 border-r">${e.major}</td>
-                        <td class="px-1.5 py-1 font-bold text-stone-900 text-center">${e.status}</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- 03. 보유 자격 면허 -->
-              <div class="space-y-1">
-                <h3 class="text-[11px] font-bold text-stone-900 uppercase font-mono tracking-wider border-b border-stone-900 pb-0.5">
-                  03. 보유 자격 면허
-                </h3>
-                <table class="w-full text-xs text-left border border-stone-300">
-                  <thead class="bg-stone-100 font-mono text-stone-700 border-b border-stone-300 text-[10px]">
-                    <tr><th class="px-1.5 py-1 border-r w-28">취득일자</th><th class="px-1.5 py-1 border-r">자격증 명칭</th><th class="px-1.5 py-1 border-r w-36">발행처</th><th class="px-1.5 py-1 w-24 text-center">비고</th></tr>
-                  </thead>
-                  <tbody class="divide-y divide-stone-200 text-stone-700 font-mono text-[10.5px]">
-                    ${(RESUME_DATA.certificates || []).map(c => `
-                      <tr>
-                        <td class="px-1.5 py-1 border-r">${c.date}</td>
-                        <td class="px-1.5 py-1 font-bold text-stone-900 border-r">${c.name}</td>
-                        <td class="px-1.5 py-1 border-r">${c.issuer}</td>
-                        <td class="px-1.5 py-1 text-center">${c.note}</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- 04. 소프트웨어 실무 활용 역량 -->
-              <div class="space-y-1">
-                <h3 class="text-[11px] font-bold text-stone-900 uppercase font-mono tracking-wider border-b border-stone-900 pb-0.5">
-                  04. 소프트웨어 실무 활용 역량 (Software Proficiency)
-                </h3>
-                <div class="grid grid-cols-2 gap-1 text-xs font-mono">
-                  ${(RESUME_DATA.software || []).map(s => `
-                    <div class="px-1.5 py-0.5 border border-stone-200 bg-stone-50 flex justify-between items-center text-[10px]">
-                      <span class="truncate pr-1">• <strong>${s.name}</strong> ${s.desc ? `<span class="text-stone-500 text-[9px]">(${s.desc})</span>` : ''}</span>
-                      <span class="font-bold text-stone-900 shrink-0">${getSoftwareGradeLabel(s.level)}</span>
+          <!-- PAGE 1: 2026 아키텍처 에디토리얼 입사지원서 (A4 세로 꽉 채움 · 2단 비대칭 스튜디오 양식) -->
+          <div class="resume-card-page" style="page-break-after: always; break-after: page; font-family: 'Wanted Sans Variable', 'Plus Jakarta Sans', Pretendard, sans-serif; color: #1E1B24;">
+            <!-- 상단 아키텍처 마스트헤드 배너 -->
+            <div style="background: linear-gradient(135deg, #1E1B26 0%, #2C2638 60%, #23202E 100%); color: #FFFFFF; border-radius: 12px; padding: 14px 18px; position: relative; overflow: hidden; border-bottom: 3px solid #D86C94;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                  <!-- 3x4 증명사진 프레임 -->
+                  <div style="width: 74px; height: 96px; border-radius: 8px; background: #FFFFFF; border: 2px solid rgba(255,255,255,0.85); overflow: hidden; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.28);">
+                    <img src="assets/profile_photo.jpg" alt="${rName} 증명사진" style="width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;" />
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 3px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #F5B0CB; background: rgba(216,108,148,0.2); border: 1px solid rgba(245,176,203,0.35); padding: 2px 8px; border-radius: 999px;">
+                        CURRICULUM VITAE · 2026
+                      </span>
+                      <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: rgba(255,255,255,0.55);">DWG NO. CV-01</span>
                     </div>
-                  `).join('')}
+                    <div style="display: flex; align-items: baseline; gap: 10px; margin-top: 2px;">
+                      <h1 style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin: 0; color: #FFFFFF;">${rName}</h1>
+                      <span style="font-size: 13px; font-weight: 500; color: #E2D9EC;">${rTitle}</span>
+                    </div>
+                    <p style="font-size: 10.5px; color: rgba(255,255,255,0.78); margin: 2px 0 0 0; line-height: 1.45; max-width: 390px;">
+                      공간 기획의 논리와 정밀 2D CAD 실시설계, 3D 실시간 렌더링 역량을 갖춘 신입 실내건축 디자이너
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <!-- 05. 주요 설계 프로젝트 포트폴리오 수행 실적 -->
-              <div class="space-y-1">
-                <h3 class="text-[11px] font-bold text-stone-900 uppercase font-mono tracking-wider border-b border-stone-900 pb-0.5">
-                  05. 주요 설계 프로젝트 포트폴리오 수행 실적 (Core Project Showcase)
-                </h3>
-                <table class="w-full text-xs text-left border border-stone-300">
-                  <thead class="bg-stone-100 font-mono text-stone-700 border-b border-stone-300 text-[9.5px]">
-                    <tr>
-                      <th class="px-1.5 py-0.5 border-r">프로젝트명</th>
-                      <th class="px-1.5 py-0.5 border-r w-24">공간 구분</th>
-                      <th class="px-1.5 py-0.5 border-r w-20">스케일</th>
-                      <th class="px-1.5 py-0.5 border-r">수행 역량 및 담당 업무</th>
-                      <th class="px-1.5 py-0.5 w-24">활용 툴</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-stone-200 text-stone-700 text-[9.5px]">
-                    ${(PROJECTS || []).map(p => `
-                      <tr>
-                        <td class="px-1.5 py-0.5 font-bold text-stone-900 border-r">${p.title}</td>
-                        <td class="px-1.5 py-0.5 border-r font-mono">${(p.categoryName || '').split('·')[0].trim()}</td>
-                        <td class="px-1.5 py-0.5 border-r font-mono">${p.area || '-'}</td>
-                        <td class="px-1.5 py-0.5 border-r truncate font-sans text-stone-800">${p.role || '공간 기획, 2D CAD 실시설계, 3D 실시간 렌더'}</td>
-                        <td class="px-1.5 py-0.5 truncate font-mono text-[9px] text-stone-600">${(p.tools || []).slice(0, 3).join(', ')}</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
+                <!-- 우측 연락처 & 기본 인적 정보 -->
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #EFEAF5; display: flex; flex-direction: column; gap: 4px; text-align: right; flex-shrink: 0; border-left: 1px solid rgba(255,255,255,0.16); padding-left: 14px;">
+                  <div><span style="color: #F5B0CB; font-weight: 700;">TEL</span> &nbsp;${rPhone}</div>
+                  <div><span style="color: #F5B0CB; font-weight: 700;">MAIL</span> &nbsp;${rEmail}</div>
+                  ${rBirth ? `<div><span style="color: #A8D4FF; font-weight: 700;">BIRTH</span> &nbsp;${rBirth}</div>` : ''}
+                  <div><span style="color: #CBB7FF; font-weight: 700;">INFO</span> &nbsp;혈액형 O형 / MBTI : ENFJ</div>
+                  ${rAddress ? `<div style="font-family: 'Wanted Sans Variable', sans-serif; font-size: 9.5px; color: rgba(255,255,255,0.72); max-width: 195px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${rAddress}</div>` : ''}
+                </div>
               </div>
             </div>
 
-            <!-- 하단 서명 문구 -->
-            <div class="border-t border-stone-300 pt-1 text-center text-[10px] font-mono text-stone-600">
-              위 기재 사항은 사실과 틀림없음을 확인합니다. / 지원자: <strong class="text-stone-900 font-semibold">${RESUME_DATA.name || '조재형'}</strong>
+            <!-- 중앙 2단 비대칭 아키텍처 본문 (좌 35% 스펙 사이드바 + 우 65% 경력/교육/프로젝트 쇼케이스) -->
+            <div style="flex: 1; display: grid; grid-template-columns: 3.6fr 6.4fr; gap: 14px; margin: 11px 0; min-height: 0;">
+              <!-- 좌측 사이드바 컬럼 -->
+              <div style="background: #F8F5FA; border: 1px solid #E5DCEF; border-radius: 12px; padding: 13px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+                <!-- 01. DESIGN PHILOSOPHY -->
+                <div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #2A2433; padding-bottom: 4px; margin-bottom: 7px;">
+                    <span style="font-size: 11px; font-weight: 800; color: #1E1B24; letter-spacing: -0.01em;">01. 설계 철학 · 요약</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: #8D74D6; font-weight: 700;">SUMMARY</span>
+                  </div>
+                  <div style="background: #FFFFFF; border-left: 3px solid #D86C94; border-radius: 0 8px 8px 0; padding: 8px 10px; font-size: 10.5px; line-height: 1.62; color: #362F42;">
+                    “${rIntro}”
+                  </div>
+                </div>
+
+                <!-- 02. SOFTWARE PROFICIENCY (그래픽 미터 바) -->
+                <div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #2A2433; padding-bottom: 4px; margin-bottom: 8px;">
+                    <span style="font-size: 11px; font-weight: 800; color: #1E1B24;">02. 소프트웨어 역량</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: #8D74D6; font-weight: 700;">TOOLS</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 7px;">
+                    ${rSoft.map(s => {
+                      const pct = Math.max(25, Math.min(100, Number(s.level) || 75));
+                      const grade = getSoftwareGradeLabel(s.level);
+                      return `
+                        <div style="background: #FFFFFF; border: 1px solid #EAE2F2; border-radius: 8px; padding: 6px 8px;">
+                          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px;">
+                            <strong style="font-size: 11px; color: #1E1B24;">${s.name}</strong>
+                            <span style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 800; color: #B54F78; background: #FFF0F6; border: 1px solid #F3C8DA; padding: 0 6px; border-radius: 999px;">${grade}</span>
+                          </div>
+                          ${s.desc ? `<div style="font-size: 9px; color: #6B5E7D; margin-bottom: 4px;">${s.desc}</div>` : ''}
+                          <div style="width: 100%; height: 5px; background: #EDE7F4; border-radius: 999px; overflow: hidden;">
+                            <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #D86C94 0%, #8D74D6 100%); border-radius: 999px;"></div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <!-- 03. CERTIFICATIONS (보유 자격 면허) -->
+                <div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #2A2433; padding-bottom: 4px; margin-bottom: 7px;">
+                    <span style="font-size: 11px; font-weight: 800; color: #1E1B24;">03. 보유 자격 면허</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: #8D74D6; font-weight: 700;">LICENSE</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 6px;">
+                    ${rCerts.map(c => `
+                      <div style="background: #FFFFFF; border: 1px solid #EAE2F2; border-radius: 8px; padding: 6px 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 4px;">
+                          <strong style="font-size: 10.5px; color: #1E1B24;">${c.name}</strong>
+                          <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #7C6E90; flex-shrink: 0;">${c.date}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 9px; color: #6B5E7D; margin-top: 2px;">
+                          <span>${c.issuer}</span>
+                          <span style="font-weight: 700; color: #4A3E5C;">${c.note}</span>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- 04. CORE KEYWORDS -->
+                <div style="padding-top: 6px; border-top: 1px dashed #D8CCE6;">
+                  <div style="font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 700; color: #7A6B8F; margin-bottom: 5px; letter-spacing: 0.08em;">CORE COMPETENCIES</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                    <span style="font-size: 9px; font-weight: 700; color: #3D314F; background: #FFFFFF; border: 1px solid #DFD4EC; padding: 2px 7px; border-radius: 999px;">2D CAD 실시설계</span>
+                    <span style="font-size: 9px; font-weight: 700; color: #3D314F; background: #FFFFFF; border: 1px solid #DFD4EC; padding: 2px 7px; border-radius: 999px;">3D 실시간 렌더링</span>
+                    <span style="font-size: 9px; font-weight: 700; color: #3D314F; background: #FFFFFF; border: 1px solid #DFD4EC; padding: 2px 7px; border-radius: 999px;">상업공간 동선 기획</span>
+                    <span style="font-size: 9px; font-weight: 700; color: #3D314F; background: #FFFFFF; border: 1px solid #DFD4EC; padding: 2px 7px; border-radius: 999px;">AI 렌더링 리터치</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 우측 메인 컬럼 (학력/교육 + 비주얼 프로젝트 쇼케이스) -->
+              <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 11px; min-height: 0;">
+                <!-- 04. EDUCATION & TRAINING -->
+                <div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1E1B24; padding-bottom: 4px; margin-bottom: 8px;">
+                    <span style="font-size: 12px; font-weight: 800; color: #1E1B24;">04. 학력 및 전문 교육 이수</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #8D74D6; font-weight: 700;">EDUCATION &amp; TRAINING</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 7px;">
+                    ${rEdu.map(e => `
+                      <div style="display: grid; grid-template-columns: 108px 1fr auto; align-items: center; gap: 10px; background: #FCFBFD; border: 1px solid #E8E0F0; border-left: 3px solid #8D74D6; border-radius: 0 8px 8px 0; padding: 7px 10px;">
+                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; color: #5E5073;">${e.period}</span>
+                        <div>
+                          <div style="font-size: 11.5px; font-weight: 800; color: #1E1B24;">${e.school}</div>
+                          <div style="font-size: 10px; color: #544A66; margin-top: 1px;">${e.major}</div>
+                        </div>
+                        <span style="font-size: 9.5px; font-weight: 800; color: #2A2433; background: #EFEAF7; padding: 2px 8px; border-radius: 999px; white-space: nowrap;">${e.status}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- 05. CORE PROJECT SHOWCASE (실제 3D 렌더 썸네일 포함 아키텍처 카드) -->
+                <div style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1E1B24; padding-bottom: 4px; margin-bottom: 8px;">
+                    <span style="font-size: 12px; font-weight: 800; color: #1E1B24;">05. 주요 설계 프로젝트 수행 실적</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #8D74D6; font-weight: 700;">CORE PROJECT SHOWCASE</span>
+                  </div>
+                  <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+                    ${rProjects.map((p, idx) => {
+                      const thumb = (p.renders && p.renders[0]?.image) || p.thumbnail || '';
+                      const rCnt = (p.renders && p.renders.length) ? p.renders.length : 1;
+                      const dCnt = (p.drawings || []).filter(d => d.enabled).length;
+                      return `
+                        <div style="flex: 1; display: grid; grid-template-columns: 104px 1fr; gap: 10px; background: #FFFFFF; border: 1px solid #E3DAEC; border-radius: 10px; padding: 8px; align-items: center;">
+                          <div style="width: 104px; height: 68px; border-radius: 6px; overflow: hidden; background: #1E1B24; border: 1px solid #DDD3E8; flex-shrink: 0;">
+                            ${thumb ? `<img src="${thumb}" alt="${p.title}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'" />` : ''}
+                          </div>
+                          <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 3px; min-width: 0;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                              <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                                <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 800; color: #FFFFFF; background: #2A2433; padding: 1px 6px; border-radius: 4px;">0${idx + 1}</span>
+                                <strong style="font-size: 11.5px; font-weight: 800; color: #1E1B24; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${p.title}</strong>
+                              </div>
+                              <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #8B4465; font-weight: 700; flex-shrink: 0;">${p.area || '-'}</span>
+                            </div>
+                            <div style="font-size: 9.5px; color: #544A66; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                              ${p.role || (p.concept || '').replace(/\n/g, ' ')}
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 2px; border-top: 1px solid #F1ECF6; font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: #6B5E7D;">
+                              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${(p.tools || []).slice(0, 4).join(' · ')}</span>
+                              <span style="font-weight: 700; color: #2A2433; flex-shrink: 0;">3D ${rCnt}컷 · 2D ${dCnt}장</span>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 하단 건축 도면 표제란 스타일 서명 바 -->
+            <div style="border-top: 2px solid #1E1B24; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #4C425E;">
+              <span>위 기재 사항은 사실과 틀림없음을 확인합니다.</span>
+              <span style="font-family: 'Wanted Sans Variable', sans-serif; font-size: 10.5px; color: #1E1B24;">
+                지원자 : <strong style="font-weight: 800; font-size: 11.5px;">${rName}</strong> &nbsp;(서명 / 인)
+              </span>
             </div>
           </div>
 
-          <!-- DYNAMIC PAGINATED COVER LETTER (자기소개서 문항별 A4 멀티페이지 분할 인쇄) -->
+          <!-- DYNAMIC PAGINATED COVER LETTER (2026 에디토리얼 자기소개서) -->
           ${(() => {
             const coverItems = COVER_LETTER_DATA.items || [];
             const totalCoverChars = coverItems.reduce((acc, it) => acc + (it.content || '').length, 0);
 
             let coverPages = [];
-            if (totalCoverChars <= 900 && coverItems.length <= 2) {
+            if (totalCoverChars <= 950 && coverItems.length <= 2) {
               coverPages = [coverItems];
             } else {
               for (let i = 0; i < coverItems.length; i += 2) {
@@ -5111,37 +5447,54 @@
 
               return `
               <!-- PAGE ${pageNum}: 자기소개서 (${pIdx + 1}/${coverPages.length}) -->
-              <div class="resume-card-page" style="page-break-after: ${isLastCoverPage ? 'avoid' : 'always'}; break-after: ${isLastCoverPage ? 'avoid' : 'page'};">
-                <div>
-                  <div class="border-b-2 border-stone-900 pb-2 flex justify-between items-end">
-                    <div>
-                      <span class="text-[10px] font-mono uppercase text-stone-500 tracking-wider">${COVER_LETTER_DATA.headerTitle || 'Junior Interior Architect Cover Letter'}</span>
-                      <h1 class="text-2xl font-bold tracking-tight text-stone-950 mt-0.5 font-display">${COVER_LETTER_DATA.mainTitle || '자 기 소 개 서'}${isFirstCoverPage ? '' : ' <span class="text-lg font-normal text-stone-600">(계속)</span>'}</h1>
-                      <p class="text-xs text-stone-600 font-light">${COVER_LETTER_DATA.subtitle || `지원자: ${RESUME_DATA.name || '조재형'}`}</p>
+              <div class="resume-card-page" style="page-break-after: ${isLastCoverPage ? 'avoid' : 'always'}; break-after: ${isLastCoverPage ? 'avoid' : 'page'}; font-family: 'Wanted Sans Variable', 'Plus Jakarta Sans', Pretendard, sans-serif; color: #1E1B24;">
+                <div style="flex: 1; display: flex; flex-direction: column;">
+                  <!-- 상단 슬레이트 마스트헤드 -->
+                  <div style="background: linear-gradient(135deg, #1E1B26 0%, #2C2638 100%); color: #FFFFFF; border-radius: 12px; padding: 14px 18px; border-bottom: 3px solid #8D74D6; display: flex; justify-content: space-between; align-items: center; gap: 14px;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                      <div style="width: 48px; height: 62px; border-radius: 7px; background: #FFFFFF; border: 1.5px solid rgba(255,255,255,0.8); overflow: hidden; flex-shrink: 0;">
+                        <img src="assets/profile_photo.jpg" alt="${rName}" style="width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;" />
+                      </div>
+                      <div>
+                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #CBB7FF;">
+                          ${COVER_LETTER_DATA.headerTitle || 'PERSONAL STATEMENT · COVER LETTER'}
+                        </span>
+                        <h1 style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 3px 0 0 0; color: #FFFFFF;">
+                          ${COVER_LETTER_DATA.mainTitle || '자 기 소 개 서'}${isFirstCoverPage ? '' : ' <span style="font-size: 14px; font-weight: 400; color: #D4C8E8;">(계속)</span>'}
+                        </h1>
+                      </div>
                     </div>
-                    <div class="text-right text-xs font-mono text-stone-500 space-y-0.5">
-                      <span class="block text-[11px]">신입 실내건축 디자이너 입사지원 서류</span>
-                      <span class="inline-block px-1.5 py-0.5 bg-stone-100 border border-stone-300 text-stone-800 text-[10px] font-bold">자기소개서 (${pIdx + 1}/${coverPages.length})</span>
+                    <div style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #E2D9EC;">
+                      <div style="font-weight: 700; color: #FFFFFF;">${rName} · ${rTitle}</div>
+                      <div style="margin-top: 2px; font-size: 9px; color: #F5B0CB;">SHEET ${String(pageNum).padStart(2, '0')} / ${String(totalPrintPages).padStart(2, '0')}</div>
                     </div>
                   </div>
 
-                  <div class="mt-4 space-y-4 text-xs text-stone-800 leading-relaxed font-light">
-                    ${pageItems.map(item => `
-                      <div class="space-y-1.5">
-                        <h3 class="font-bold text-stone-950 text-xs border-b border-stone-200 pb-1 font-display flex items-center justify-between">
-                          <span>${item.title}</span>
-                          ${item.targetChars ? `<span class="text-[10px] font-mono text-stone-500 font-normal">[공백 포함 ${(item.content || '').length}자 / 목표 ${item.targetChars}자]</span>` : ''}
-                        </h3>
-                        <p class="text-stone-700 text-[11px] whitespace-pre-line leading-relaxed">
-                          ${item.content}
-                        </p>
-                      </div>
-                    `).join('')}
+                  <!-- 문항 카드 (A4 여백 균형 배치) -->
+                  <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; margin: 16px 0;">
+                    ${pageItems.map((item, idx) => {
+                      const itemNum = String(pIdx * 2 + idx + 1).padStart(2, '0');
+                      return `
+                        <div style="background: #FAF8FC; border: 1px solid #E6DEF0; border-left: 4px solid #D86C94; border-radius: 0 12px 12px 0; padding: 16px 18px;">
+                          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px solid #E5DCEF; padding-bottom: 8px; margin-bottom: 10px;">
+                            <div style="display: flex; align-items: baseline; gap: 8px;">
+                              <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; color: #C96A88;">${itemNum}</span>
+                              <h3 style="font-size: 13.5px; font-weight: 800; color: #1E1B24; margin: 0;">${item.title}</h3>
+                            </div>
+                            ${item.targetChars ? `<span style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #7A6B8F; flex-shrink: 0;">${(item.content || '').length}자</span>` : ''}
+                          </div>
+                          <p style="font-size: 11.8px; line-height: 1.82; color: #2D2638; white-space: pre-line; margin: 0; letter-spacing: -0.01em;">
+                            ${item.content}
+                          </p>
+                        </div>
+                      `;
+                    }).join('')}
                   </div>
                 </div>
 
-                <div class="border-t border-stone-300 pt-1.5 text-center text-[10px] font-mono text-stone-500">
-                  지원자: ${RESUME_DATA.name || '조재형'} | 실내건축 · 공간 디자인 포트폴리오 첨부 (Page ${pageNum}/${totalPrintPages})
+                <div style="border-top: 2px solid #1E1B24; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #4C425E;">
+                  <span>${rName} · 실내건축 · 공간 디자인 입사지원 서류</span>
+                  <span>PAGE ${String(pageNum).padStart(2, '0')} / ${String(totalPrintPages).padStart(2, '0')}</span>
                 </div>
               </div>
               `;
@@ -10327,46 +10680,108 @@ ${sourceText || '(초안 없음. 해당 항목에 어울리는 최상의 실무 
       let currNx = 0, currNy = 0;
       let targetPx = window.innerWidth * 0.5;
       let targetPy = window.innerHeight * 0.5;
-      let currPx = targetPx, currPy = targetPy;
       let hasMoved = false;
+      let lastSnapKey = '';
 
-      // 마우스 이동 시 은은한 파스텔 비눗방울 스폰
-      const bubbleLayer = document.getElementById('cad-bubble-layer');
-      const bubbleGradients = [
-        'radial-gradient(circle at 30% 28%, rgba(255,255,255,0.95) 0%, rgba(255,198,224,0.42) 45%, rgba(182,224,255,0.38) 100%)',
-        'radial-gradient(circle at 30% 28%, rgba(255,255,255,0.95) 0%, rgba(182,242,220,0.42) 45%, rgba(218,205,255,0.38) 100%)',
-        'radial-gradient(circle at 30% 28%, rgba(255,255,255,0.95) 0%, rgba(186,224,255,0.42) 45%, rgba(255,222,189,0.38) 100%)'
+      // GPU 캔버스 기반 무지연(0ms) 파스텔 비눗방울 트레일 엔진 (DOM 생성/삭제 없음)
+      const bubbleCanvas = document.getElementById('cad-bubble-canvas');
+      const bCtx = bubbleCanvas ? bubbleCanvas.getContext('2d') : null;
+      let bWidth = window.innerWidth;
+      let bHeight = window.innerHeight;
+      let bDpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeBubbleCanvas() {
+        if (!bubbleCanvas || !bCtx) return;
+        bWidth = window.innerWidth;
+        bHeight = window.innerHeight;
+        bDpr = Math.min(window.devicePixelRatio || 1, 2);
+        bubbleCanvas.width = Math.round(bWidth * bDpr);
+        bubbleCanvas.height = Math.round(bHeight * bDpr);
+        bCtx.setTransform(bDpr, 0, 0, bDpr, 0, 0);
+      }
+      resizeBubbleCanvas();
+      window.addEventListener('resize', resizeBubbleCanvas, { passive: true });
+
+      const bubblePalettes = [
+        ['rgba(255,198,224,0.52)', 'rgba(182,224,255,0.44)'],
+        ['rgba(182,242,220,0.52)', 'rgba(218,205,255,0.44)'],
+        ['rgba(186,224,255,0.52)', 'rgba(255,222,189,0.44)']
       ];
+      const bubbles = [];
+      let lastBubbleX = -999, lastBubbleY = -999;
       let lastBubbleTime = 0;
-      let lastBubbleX = 0, lastBubbleY = 0;
 
       function spawnSoapBubble(x, y) {
-        if (!bubbleLayer || bubbleLayer.childElementCount > 24) return;
-        const size = 9 + Math.random() * 14; // 9px ~ 23px
-        const b = document.createElement('div');
-        b.className = 'soap-bubble';
-        b.style.width = `${size.toFixed(1)}px`;
-        b.style.height = `${size.toFixed(1)}px`;
-        b.style.left = `${(x + (Math.random() - 0.5) * 16).toFixed(1)}px`;
-        b.style.top = `${(y + (Math.random() - 0.5) * 16).toFixed(1)}px`;
-        b.style.background = bubbleGradients[Math.floor(Math.random() * bubbleGradients.length)];
-        const drift = (Math.random() - 0.5) * 28;
-        b.style.setProperty('--bx', `${(drift * 0.5).toFixed(1)}px`);
-        b.style.setProperty('--bx2', `${drift.toFixed(1)}px`);
-        bubbleLayer.appendChild(b);
-        setTimeout(() => b.remove(), 1180);
+        if (!bCtx) return;
+        if (bubbles.length >= 42) bubbles.shift();
+        const pal = bubblePalettes[Math.floor(Math.random() * bubblePalettes.length)];
+        bubbles.push({
+          x: x + (Math.random() - 0.5) * 6,
+          y: y + (Math.random() - 0.5) * 6,
+          r: 4.5 + Math.random() * 7.5,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: -(0.55 + Math.random() * 0.95),
+          life: 0,
+          maxLife: 42 + Math.random() * 20,
+          c1: pal[0],
+          c2: pal[1]
+        });
       }
 
-      window.addEventListener('mousemove', (e) => {
+      function syncCursorAndSnapImmediate(px, py) {
+        const gx = currNx * 36;
+        const gy = currNy * 36;
+
+        if (cursorGlow) {
+          cursorGlow.style.transform = `translate3d(${(px - 170).toFixed(1)}px, ${(py - 170).toFixed(1)}px, 0)`;
+        }
+        if (crosshairX) {
+          crosshairX.style.transform = `translate3d(0, ${py.toFixed(1)}px, 0)`;
+        }
+        if (crosshairY) {
+          crosshairY.style.transform = `translate3d(${px.toFixed(1)}px, 0, 0)`;
+        }
+        if (pickbox) {
+          pickbox.style.transform = `translate3d(${(px - 7).toFixed(1)}px, ${(py - 7).toFixed(1)}px, 0)`;
+        }
+        if (snapMarker) {
+          const step = 24;
+          const idxX = Math.round((px - gx) / step);
+          const idxY = Math.round((py - gy) / step);
+          const snapX = idxX * step + gx;
+          const snapY = idxY * step + gy;
+          snapMarker.style.transform = `translate3d(${(snapX - 8).toFixed(1)}px, ${(snapY - 8).toFixed(1)}px, 0)`;
+
+          if (snapLabel) {
+            const key = `${idxX},${idxY}`;
+            if (key !== lastSnapKey) {
+              lastSnapKey = key;
+              if (!hasMoved) {
+                snapLabel.textContent = 'CROSSHAIR READY';
+              } else {
+                const isMajor = (idxX % 5 === 0) && (idxY % 5 === 0);
+                snapLabel.textContent = isMajor
+                  ? `INTERSECTION (${Math.round(snapX)}, ${Math.round(snapY)})`
+                  : `GRID SNAP (${Math.round(snapX)}, ${Math.round(snapY)})`;
+              }
+            }
+          }
+        }
+      }
+
+      window.addEventListener('pointermove', (e) => {
         hasMoved = true;
-        targetNx = (e.clientX / window.innerWidth) - 0.5;
-        targetNy = (e.clientY / window.innerHeight) - 0.5;
+        targetNx = (e.clientX / bWidth) - 0.5;
+        targetNy = (e.clientY / bHeight) - 0.5;
         targetPx = e.clientX;
         targetPy = e.clientY;
 
+        // 0ms 즉각 커서·조준창·AutoSnap 반영
+        syncCursorAndSnapImmediate(targetPx, targetPy);
+
         const now = performance.now();
         const dist = Math.hypot(e.clientX - lastBubbleX, e.clientY - lastBubbleY);
-        if (now - lastBubbleTime > 55 && dist > 16) {
+        if (now - lastBubbleTime > 18 && dist > 9) {
           lastBubbleTime = now;
           lastBubbleX = e.clientX;
           lastBubbleY = e.clientY;
@@ -10380,6 +10795,7 @@ ${sourceText || '(초안 없음. 해당 항목에 어울리는 최상의 실무 
 
       function showCadGripOnElement(el, isPressed) {
         if (!gripOverlay || !el) return;
+        if (el.closest('#calc-panel')) return;
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
 
@@ -10473,49 +10889,62 @@ ${sourceText || '(초안 없음. 해당 항목에 어울리는 최상의 실무 
       });
 
       function animateBg() {
-        currNx += (targetNx - currNx) * 0.08;
-        currNy += (targetNy - currNy) * 0.08;
-        currPx += (targetPx - currPx) * 0.14;
-        currPy += (targetPy - currPy) * 0.14;
+        const dnx = targetNx - currNx;
+        const dny = targetNy - currNy;
+        if (Math.abs(dnx) > 0.0002 || Math.abs(dny) > 0.0002) {
+          currNx += dnx * 0.16;
+          currNy += dny * 0.16;
 
-        const gx = currNx * 36;
-        const gy = currNy * 36;
+          const gx = currNx * 36;
+          const gy = currNy * 36;
 
-        // CAD 그리드는 마우스를 따라 부드럽게 이동 (±36px)
-        gridLayer.style.transform = `translate3d(${gx.toFixed(2)}px, ${gy.toFixed(2)}px, 0)`;
-        // 물방울 레이어는 반대/다른 깊이로 입체 패럴랙스 (±52px)
-        dropLayer.style.transform = `translate3d(${(-currNx * 52).toFixed(2)}px, ${(-currNy * 52).toFixed(2)}px, 0)`;
+          // CAD 그리드 & 파스텔 물방울 배경 패럴랙스 (GPU translate3d)
+          gridLayer.style.transform = `translate3d(${gx.toFixed(2)}px, ${gy.toFixed(2)}px, 0)`;
+          dropLayer.style.transform = `translate3d(${(-currNx * 52).toFixed(2)}px, ${(-currNy * 52).toFixed(2)}px, 0)`;
 
-        if (cursorGlow) {
-          cursorGlow.style.left = `${currPx.toFixed(1)}px`;
-          cursorGlow.style.top = `${currPy.toFixed(1)}px`;
+          // 배경 그리드가 미세 이동할 때도 AutoSnap 좌표를 즉시 동기화
+          if (hasMoved) {
+            syncCursorAndSnapImmediate(targetPx, targetPy);
+          }
         }
 
-        // 조준창(Crosshair + Pickbox) 위치 동기화
-        if (crosshairX && crosshairY && pickbox) {
-          crosshairX.style.top = `${currPy.toFixed(1)}px`;
-          crosshairY.style.left = `${currPx.toFixed(1)}px`;
-          pickbox.style.left = `${currPx.toFixed(1)}px`;
-          pickbox.style.top = `${currPy.toFixed(1)}px`;
-        }
-
-        // AutoSnap 표식기: 24px CAD 그리드 교차점에 자석처럼 스냅
-        if (snapMarker) {
-          const step = 24;
-          const snapX = Math.round((currPx - gx) / step) * step + gx;
-          const snapY = Math.round((currPy - gy) / step) * step + gy;
-          snapMarker.style.left = `${snapX.toFixed(1)}px`;
-          snapMarker.style.top = `${snapY.toFixed(1)}px`;
-
-          if (snapLabel) {
-            if (!hasMoved) {
-              snapLabel.textContent = 'CROSSHAIR READY';
-            } else {
-              const isMajor = (Math.round((currPx - gx) / step) % 5 === 0) && (Math.round((currPy - gy) / step) % 5 === 0);
-              snapLabel.textContent = isMajor
-                ? `INTERSECTION (${Math.round(snapX)}, ${Math.round(snapY)})`
-                : `GRID SNAP (${Math.round(snapX)}, ${Math.round(snapY)})`;
+        // GPU 캔버스 비눗방울 파티클 렌더링 (버블이 있을 때만 드로우)
+        if (bCtx && bubbles.length > 0) {
+          bCtx.clearRect(0, 0, bWidth, bHeight);
+          for (let i = bubbles.length - 1; i >= 0; i--) {
+            const b = bubbles[i];
+            b.life += 1;
+            if (b.life >= b.maxLife) {
+              bubbles.splice(i, 1);
+              continue;
             }
+            const t = b.life / b.maxLife;
+            b.x += b.vx;
+            b.y += b.vy;
+            const alpha = t < 0.2 ? (t / 0.2) * 0.92 : (1 - t) * 0.92;
+            const rad = b.r * (0.7 + t * 0.45);
+
+            bCtx.save();
+            bCtx.globalAlpha = alpha;
+            const grad = bCtx.createRadialGradient(
+              b.x - rad * 0.3, b.y - rad * 0.3, rad * 0.1,
+              b.x, b.y, rad
+            );
+            grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+            grad.addColorStop(0.5, b.c1);
+            grad.addColorStop(1, b.c2);
+            bCtx.fillStyle = grad;
+            bCtx.beginPath();
+            bCtx.arc(b.x, b.y, rad, 0, Math.PI * 2);
+            bCtx.fill();
+
+            bCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+            bCtx.lineWidth = 1;
+            bCtx.stroke();
+            bCtx.restore();
+          }
+          if (bubbles.length === 0) {
+            bCtx.clearRect(0, 0, bWidth, bHeight);
           }
         }
 
@@ -11317,8 +11746,740 @@ ${sourceText || '(초안 없음. 해당 항목에 어울리는 최상의 실무 
       }
     }
 
+    let notebookOpen = false;
+    const NOTEBOOK_COLS = 10;
+    let notebookRows = 22;
+    let notebookCellPx = 23;
+
+    function computeNotebookGridMetrics() {
+      const area = document.getElementById('notebook-grid-area');
+      if (!area) return;
+      const rect = area.getBoundingClientRect();
+      if (rect.width < 100 || rect.height < 100) return;
+      const pageW = Math.floor((rect.width - 18) / 2);
+      const cellPx = Math.max(14, Math.floor(pageW / NOTEBOOK_COLS));
+      const rows = Math.max(12, Math.floor(rect.height / cellPx));
+      notebookCellPx = cellPx;
+      notebookRows = rows;
+    }
+
+    function mapTextToNotebookCells(text) {
+      const total = NOTEBOOK_COLS * notebookRows;
+      const chars = new Array(total).fill('');
+      let r = 0, c = 0;
+      for (const ch of Array.from(text || '')) {
+        if (ch === '\n') {
+          r++;
+          c = 0;
+          if (r >= notebookRows) break;
+          continue;
+        }
+        if (r >= notebookRows) break;
+        chars[r * NOTEBOOK_COLS + c] = ch;
+        c++;
+        if (c >= NOTEBOOK_COLS) {
+          c = 0;
+          r++;
+        }
+      }
+      const caretIdx = Math.min(total - 1, r * NOTEBOOK_COLS + c);
+      return { chars, caretIdx };
+    }
+
+    function renderNotebookCells(pageNum) {
+      const grid = document.getElementById(`notebook-cells-${pageNum}`);
+      const ta = document.getElementById(`notebook-page-${pageNum}`);
+      if (!grid || !ta) return;
+
+      const isFocused = (document.activeElement === ta);
+      const { chars, caretIdx } = mapTextToNotebookCells(ta.value);
+      const fontSize = Math.max(10, Math.round(notebookCellPx * 0.58));
+
+      grid.style.width = `${notebookCellPx * NOTEBOOK_COLS}px`;
+      grid.innerHTML = chars.map((ch, idx) => {
+        const isCaret = isFocused && idx === caretIdx;
+        const safeCh = ch
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        const bg = isCaret ? 'background: rgba(245, 176, 203, 0.28); box-shadow: inset 0 0 0 1.5px #F5B0CB;' : '';
+        return `<div style="width:${notebookCellPx}px;height:${notebookCellPx}px;font-size:${fontSize}px;line-height:1;${bg}" class="border-r border-b border-white/25 flex items-center justify-center font-sans font-semibold text-white/95">${safeCh}</div>`;
+      }).join('');
+    }
+
+    function refreshAllNotebookGrids() {
+      computeNotebookGridMetrics();
+      renderNotebookCells(1);
+      resizeNotebookStarCanvases();
+    }
+
+    function onNotebookInput(pageNum) {
+      renderNotebookCells(pageNum);
+      saveNotebookPages();
+    }
+
+    // ⭐️ 공책 1페이지 은은한 별내림 & 우측 밤하늘 유성우 영상 캔버스 엔진
+    let nbStarRaf = null;
+    const nbNightStars = Array.from({ length: 78 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.85,
+      r: 0.6 + Math.random() * 1.6,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.02 + Math.random() * 0.04
+    }));
+    const nbNightMeteors = [];
+    const nbP1Stars = Array.from({ length: 24 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.0 + Math.random() * 1.6,
+      vy: 0.25 + Math.random() * 0.45,
+      vx: -0.08 - Math.random() * 0.14,
+      phase: Math.random() * Math.PI * 2
+    }));
+    const nbP1Meteors = [];
+
+    function resizeNotebookStarCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ['notebook-night-canvas', 'notebook-p1-stars'].forEach(id => {
+        const c = document.getElementById(id);
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        c.width = Math.round(rect.width * dpr);
+        c.height = Math.round(rect.height * dpr);
+        const ctx = c.getContext('2d');
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+    }
+
+    function startNotebookStarAnimation() {
+      if (nbStarRaf) return;
+      let frame = 0;
+
+      function tick() {
+        if (!notebookOpen) {
+          nbStarRaf = null;
+          return;
+        }
+        frame++;
+
+        // 1) 우측 반투명 별 내리는 밤하늘 영상
+        const nc = document.getElementById('notebook-night-canvas');
+        if (nc) {
+          const nctx = nc.getContext('2d');
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = nc.width / dpr;
+          const h = nc.height / dpr;
+          if (nctx && w > 10 && h > 10) {
+            const sky = nctx.createLinearGradient(0, 0, 0, h);
+            sky.addColorStop(0, 'rgba(13, 15, 43, 0.88)');
+            sky.addColorStop(0.55, 'rgba(34, 27, 74, 0.82)');
+            sky.addColorStop(0.85, 'rgba(72, 46, 98, 0.78)');
+            sky.addColorStop(1, 'rgba(116, 70, 114, 0.72)');
+            nctx.clearRect(0, 0, w, h);
+            nctx.fillStyle = sky;
+            nctx.fillRect(0, 0, w, h);
+
+            // 은은한 달빛 오로라 글로우
+            const moonX = w * 0.76, moonY = h * 0.16;
+            const mg = nctx.createRadialGradient(moonX, moonY, 3, moonX, moonY, 58);
+            mg.addColorStop(0, 'rgba(255, 247, 224, 0.92)');
+            mg.addColorStop(0.24, 'rgba(255, 228, 196, 0.38)');
+            mg.addColorStop(1, 'rgba(255, 228, 196, 0)');
+            nctx.fillStyle = mg;
+            nctx.beginPath();
+            nctx.arc(moonX, moonY, 58, 0, Math.PI * 2);
+            nctx.fill();
+
+            // 초승달
+            nctx.fillStyle = 'rgba(255, 250, 232, 0.92)';
+            nctx.beginPath();
+            nctx.arc(moonX, moonY, 11, 0, Math.PI * 2);
+            nctx.fill();
+            nctx.fillStyle = 'rgba(22, 22, 56, 0.92)';
+            nctx.beginPath();
+            nctx.arc(moonX + 4.5, moonY - 2, 9.8, 0, Math.PI * 2);
+            nctx.fill();
+
+            // 반짝이는 밤하늘 별들
+            for (const s of nbNightStars) {
+              s.phase += s.speed;
+              const a = 0.3 + 0.68 * (0.5 + 0.5 * Math.sin(s.phase));
+              nctx.fillStyle = `rgba(255, 252, 240, ${a.toFixed(2)})`;
+              nctx.beginPath();
+              nctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+              nctx.fill();
+            }
+
+            // 쏟아지는 유성(별똥별) 스폰 — 노트 전체(좌·우)를 가로질러 떨어짐
+            if (frame % 22 === 0 || (Math.random() < 0.055 && nbNightMeteors.length < 10)) {
+              nbNightMeteors.push({
+                x: w * (0.15 + Math.random() * 0.95),
+                y: -10 + Math.random() * (h * 0.42),
+                vx: -(3.2 + Math.random() * 2.8),
+                vy: 3.0 + Math.random() * 2.4,
+                len: 40 + Math.random() * 48,
+                life: 0,
+                maxLife: 48 + Math.random() * 28
+              });
+            }
+
+            for (let i = nbNightMeteors.length - 1; i >= 0; i--) {
+              const m = nbNightMeteors[i];
+              m.x += m.vx;
+              m.y += m.vy;
+              m.life++;
+              if (m.life > m.maxLife || m.x < -80 || m.y > h + 80) {
+                nbNightMeteors.splice(i, 1);
+                continue;
+              }
+              const alpha = (1 - m.life / m.maxLife) * 0.95;
+              const mag = Math.hypot(m.vx, m.vy) || 1;
+              const tx = m.x - (m.vx / mag) * m.len;
+              const ty = m.y - (m.vy / mag) * m.len;
+              const grad = nctx.createLinearGradient(m.x, m.y, tx, ty);
+              grad.addColorStop(0, `rgba(255, 252, 235, ${alpha.toFixed(2)})`);
+              grad.addColorStop(0.35, `rgba(245, 198, 255, ${(alpha * 0.65).toFixed(2)})`);
+              grad.addColorStop(1, 'rgba(180, 210, 255, 0)');
+              nctx.strokeStyle = grad;
+              nctx.lineWidth = 1.8;
+              nctx.lineCap = 'round';
+              nctx.beginPath();
+              nctx.moveTo(m.x, m.y);
+              nctx.lineTo(tx, ty);
+              nctx.stroke();
+
+              // 유성 머리 반짝임
+              nctx.fillStyle = `rgba(255, 255, 245, ${alpha.toFixed(2)})`;
+              nctx.beginPath();
+              nctx.arc(m.x, m.y, 1.8, 0, Math.PI * 2);
+              nctx.fill();
+            }
+
+            // 하단 은은한 산/언덕 실루엣
+            nctx.fillStyle = 'rgba(18, 15, 38, 0.72)';
+            nctx.beginPath();
+            nctx.moveTo(0, h);
+            nctx.lineTo(0, h * 0.88);
+            nctx.quadraticCurveTo(w * 0.28, h * 0.81, w * 0.56, h * 0.89);
+            nctx.quadraticCurveTo(w * 0.8, h * 0.94, w, h * 0.85);
+            nctx.lineTo(w, h);
+            nctx.closePath();
+            nctx.fill();
+          }
+        }
+
+        // 2) 좌측 1페이지 뒤 은은한 별내림 느낌
+        const p1c = document.getElementById('notebook-p1-stars');
+        if (p1c) {
+          const pctx = p1c.getContext('2d');
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = p1c.width / dpr;
+          const h = p1c.height / dpr;
+          if (pctx && w > 10 && h > 10) {
+            pctx.clearRect(0, 0, w, h);
+
+            for (const s of nbP1Stars) {
+              s.x += s.vx / Math.max(w, 1);
+              s.y += s.vy / Math.max(h, 1);
+              s.phase += 0.05;
+              if (s.y > 1.05) { s.y = -0.05; s.x = Math.random(); }
+              if (s.x < -0.05) { s.x = 1.05; }
+              const sx = s.x * w, sy = s.y * h;
+              const a = 0.28 + 0.45 * (0.5 + 0.5 * Math.sin(s.phase));
+
+              // 작은 4각 별 반짝임 (밤하늘 배경에 어울리는 별빛 화이트·로즈골드)
+              pctx.fillStyle = `rgba(255, 250, 232, ${a.toFixed(2)})`;
+              pctx.beginPath();
+              pctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+              pctx.fill();
+              pctx.strokeStyle = `rgba(245, 198, 255, ${(a * 0.72).toFixed(2)})`;
+              pctx.lineWidth = 0.8;
+              pctx.beginPath();
+              pctx.moveTo(sx - s.r * 2.2, sy);
+              pctx.lineTo(sx + s.r * 2.2, sy);
+              pctx.moveTo(sx, sy - s.r * 2.2);
+              pctx.lineTo(sx, sy + s.r * 2.2);
+              pctx.stroke();
+            }
+
+            // 1페이지에도 간헐적 은은한 별똥별
+            if (frame % 68 === 0 && nbP1Meteors.length < 3) {
+              nbP1Meteors.push({
+                x: w * (0.3 + Math.random() * 0.75),
+                y: Math.random() * (h * 0.45),
+                vx: -2.2 - Math.random() * 1.4,
+                vy: 2.0 + Math.random() * 1.3,
+                len: 28 + Math.random() * 24,
+                life: 0,
+                maxLife: 38
+              });
+            }
+            for (let i = nbP1Meteors.length - 1; i >= 0; i--) {
+              const m = nbP1Meteors[i];
+              m.x += m.vx;
+              m.y += m.vy;
+              m.life++;
+              if (m.life > m.maxLife) { nbP1Meteors.splice(i, 1); continue; }
+              const a = (1 - m.life / m.maxLife) * 0.72;
+              const mag = Math.hypot(m.vx, m.vy) || 1;
+              const tx = m.x - (m.vx / mag) * m.len;
+              const ty = m.y - (m.vy / mag) * m.len;
+              const g = pctx.createLinearGradient(m.x, m.y, tx, ty);
+              g.addColorStop(0, `rgba(255, 252, 235, ${a.toFixed(2)})`);
+              g.addColorStop(0.45, `rgba(245, 198, 255, ${(a * 0.6).toFixed(2)})`);
+              g.addColorStop(1, 'rgba(180, 210, 255, 0)');
+              pctx.strokeStyle = g;
+              pctx.lineWidth = 1.4;
+              pctx.beginPath();
+              pctx.moveTo(m.x, m.y);
+              pctx.lineTo(tx, ty);
+              pctx.stroke();
+            }
+          }
+        }
+
+        nbStarRaf = requestAnimationFrame(tick);
+      }
+
+      nbStarRaf = requestAnimationFrame(tick);
+    }
+
+    function syncNotebookPanel() {
+      const panel = document.getElementById('notebook-panel');
+      const arrow = document.getElementById('notebook-arrow');
+      if (!panel || !arrow) return;
+      if (notebookOpen) {
+        panel.classList.remove('hidden');
+        arrow.textContent = '▶';
+        requestAnimationFrame(() => {
+          refreshAllNotebookGrids();
+          startNotebookStarAnimation();
+        });
+      } else {
+        panel.classList.add('hidden');
+        arrow.textContent = '◀';
+      }
+    }
+
+    function toggleNotebookPanel() {
+      notebookOpen = !notebookOpen;
+      if (notebookOpen) {
+        if (miniSuOpen) { miniSuOpen = false; syncMiniSketchUp(); }
+        if (calcOpen) { calcOpen = false; syncCalcPanel(); }
+      }
+      syncNotebookPanel();
+    }
+
+    // ========================================================
+    // ⭐️ [DEXIN DM-1200V 실물감 전자 계산기 엔진 (Web Audio 클릭음 + 키보드 연동)] ⭐️
+    // ========================================================
+    let calcOpen = false;
+    let calcSoundEnabled = true;
+    let calcAudioCtx = null;
+
+    const calcState = {
+      isOn: true,
+      current: '0',
+      previous: null,
+      operator: null,
+      resetNext: false,
+      memory: 0,
+      grandTotal: 0,
+      error: false,
+      lastOp: null,
+      lastOperand: null
+    };
+
+    function syncCalcPanel() {
+      const panel = document.getElementById('calc-panel');
+      const arrow = document.getElementById('calc-arrow');
+      if (!panel || !arrow) return;
+      if (calcOpen) {
+        panel.classList.remove('hidden');
+        arrow.textContent = '▶';
+        updateCalcDisplay(false);
+      } else {
+        panel.classList.add('hidden');
+        arrow.textContent = '◀';
+      }
+    }
+
+    function toggleCalcPanel() {
+      calcOpen = !calcOpen;
+      if (calcOpen) {
+        if (miniSuOpen) { miniSuOpen = false; syncMiniSketchUp(); }
+        if (notebookOpen) { notebookOpen = false; syncNotebookPanel(); }
+      }
+      syncCalcPanel();
+    }
+
+    function toggleCalcSound() {
+      calcSoundEnabled = !calcSoundEnabled;
+      const btn = document.getElementById('calc-sound-btn');
+      if (btn) btn.textContent = calcSoundEnabled ? '🔊 소리 ON' : '🔇 소리 OFF';
+    }
+
+    function playCalcKeyClick(key) {
+      if (!calcSoundEnabled) return;
+      try {
+        if (!calcAudioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          calcAudioCtx = new AC();
+        }
+        if (calcAudioCtx.state === 'suspended') calcAudioCtx.resume();
+        const now = calcAudioCtx.currentTime;
+        const osc = calcAudioCtx.createOscillator();
+        const gain = calcAudioCtx.createGain();
+        const isAction = ['=', 'AC', 'CE', 'OFF'].includes(key);
+        const isOp = ['+', '-', '*', '/', '%', 'SQRT'].includes(key);
+        osc.type = isAction ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(isAction ? 520 : (isOp ? 680 : 860), now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.032);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(calcAudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.038);
+      } catch (e) {}
+    }
+
+    function formatCalcNumber(num) {
+      if (!isFinite(num) || isNaN(num)) {
+        calcState.error = true;
+        return 'Error';
+      }
+      const rounded = Math.round(num * 1e10) / 1e10;
+      let str = String(rounded);
+      if (str.length > 12) {
+        str = Number(rounded).toPrecision(10).replace(/\.?0+(e|$)/, '$1');
+      }
+      return str.slice(0, 12);
+    }
+
+    function updateCalcDisplay(blink = true) {
+      const lcd = document.getElementById('calc-lcd-display');
+      const expr = document.getElementById('calc-expr-line');
+      const indM = document.getElementById('calc-ind-m');
+      const indGt = document.getElementById('calc-ind-gt');
+      const indErr = document.getElementById('calc-ind-err');
+      if (!lcd) return;
+
+      if (!calcState.isOn) {
+        lcd.textContent = '';
+        if (expr) expr.textContent = '';
+        if (indM) indM.style.opacity = '0.08';
+        if (indGt) indGt.style.opacity = '0.08';
+        if (indErr) indErr.style.opacity = '0';
+        return;
+      }
+
+      // 천 단위 콤마 포맷 (정수부만)
+      let displayStr = calcState.current;
+      if (!calcState.error && !displayStr.includes('e')) {
+        const parts = displayStr.split('.');
+        const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        displayStr = parts.length > 1 ? `${intPart}.${parts[1]}` : intPart;
+      }
+      lcd.textContent = displayStr;
+
+      if (blink) {
+        lcd.classList.remove('dexin-lcd-blink');
+        void lcd.offsetWidth;
+        lcd.classList.add('dexin-lcd-blink');
+      }
+
+      if (expr) {
+        const opSym = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+        expr.textContent = (calcState.previous !== null && calcState.operator)
+          ? `${calcState.previous} ${opSym[calcState.operator] || calcState.operator}`
+          : '';
+      }
+      if (indM) indM.style.opacity = calcState.memory !== 0 ? '1' : '0.15';
+      if (indGt) indGt.style.opacity = calcState.grandTotal !== 0 ? '1' : '0.15';
+      if (indErr) indErr.style.opacity = calcState.error ? '1' : '0';
+    }
+
+    function calcCompute(a, b, op) {
+      if (op === '+') return a + b;
+      if (op === '-') return a - b;
+      if (op === '*') return a * b;
+      if (op === '/') return b === 0 ? NaN : a / b;
+      return b;
+    }
+
+    function calcPress(key, btnEl) {
+      playCalcKeyClick(key);
+      if (btnEl) {
+        btnEl.classList.add('is-pressed');
+        setTimeout(() => btnEl.classList.remove('is-pressed'), 110);
+      }
+
+      if (key === 'OFF') {
+        calcState.isOn = false;
+        calcState.current = '0';
+        calcState.previous = null;
+        calcState.operator = null;
+        calcState.error = false;
+        updateCalcDisplay(false);
+        return;
+      }
+      if (key === 'AC') {
+        calcState.isOn = true;
+        calcState.current = '0';
+        calcState.previous = null;
+        calcState.operator = null;
+        calcState.resetNext = false;
+        calcState.grandTotal = 0;
+        calcState.error = false;
+        calcState.lastOp = null;
+        calcState.lastOperand = null;
+        updateCalcDisplay(true);
+        return;
+      }
+      if (!calcState.isOn) return;
+      if (calcState.error && key !== 'CE') return;
+
+      if (key === 'CE') {
+        calcState.current = '0';
+        calcState.error = false;
+        calcState.resetNext = false;
+        updateCalcDisplay(true);
+        return;
+      }
+
+      if (/^[0-9]$/.test(key) || key === '00') {
+        if (calcState.resetNext) {
+          calcState.current = (key === '00') ? '0' : key;
+          calcState.resetNext = false;
+        } else if (calcState.current === '0') {
+          calcState.current = (key === '00') ? '0' : key;
+        } else if (calcState.current.replace(/[-.]/g, '').length < 12) {
+          calcState.current += key;
+          if (calcState.current.replace(/[-.]/g, '').length > 12) {
+            calcState.current = calcState.current.slice(0, 12);
+          }
+        }
+        updateCalcDisplay(false);
+        return;
+      }
+
+      if (key === '.') {
+        if (calcState.resetNext) {
+          calcState.current = '0.';
+          calcState.resetNext = false;
+        } else if (!calcState.current.includes('.')) {
+          calcState.current += '.';
+        }
+        updateCalcDisplay(false);
+        return;
+      }
+
+      if (key === 'BS') {
+        if (calcState.resetNext) return;
+        calcState.current = calcState.current.length > 1 ? calcState.current.slice(0, -1) : '0';
+        if (calcState.current === '-') calcState.current = '0';
+        updateCalcDisplay(false);
+        return;
+      }
+
+      if (key === 'SIGN') {
+        const val = parseFloat(calcState.current);
+        if (!isNaN(val) && val !== 0) {
+          calcState.current = formatCalcNumber(-val);
+        }
+        updateCalcDisplay(true);
+        return;
+      }
+
+      if (key === 'SQRT') {
+        const val = parseFloat(calcState.current);
+        calcState.current = val < 0 ? (calcState.error = true, 'Error') : formatCalcNumber(Math.sqrt(val));
+        calcState.resetNext = true;
+        updateCalcDisplay(true);
+        return;
+      }
+
+      if (key === '%') {
+        const cur = parseFloat(calcState.current) || 0;
+        if (calcState.previous !== null && calcState.operator) {
+          const base = parseFloat(calcState.previous) || 0;
+          const pctVal = (calcState.operator === '+' || calcState.operator === '-') ? (base * cur / 100) : (cur / 100);
+          calcState.current = formatCalcNumber(pctVal);
+        } else {
+          calcState.current = formatCalcNumber(cur / 100);
+        }
+        calcState.resetNext = true;
+        updateCalcDisplay(true);
+        return;
+      }
+
+      if (key === 'MU') {
+        const cur = parseFloat(calcState.current) || 0;
+        if (calcState.previous !== null) {
+          const base = parseFloat(calcState.previous) || 0;
+          calcState.current = cur === 100 ? (calcState.error = true, 'Error') : formatCalcNumber(base / (1 - cur / 100));
+          calcState.previous = null;
+          calcState.operator = null;
+          calcState.resetNext = true;
+        }
+        updateCalcDisplay(true);
+        return;
+      }
+
+      if (key === 'EX') {
+        if (calcState.previous !== null) {
+          const tmp = calcState.current;
+          calcState.current = String(calcState.previous);
+          calcState.previous = tmp;
+        }
+        updateCalcDisplay(true);
+        return;
+      }
+
+      if (key === 'MC') { calcState.memory = 0; updateCalcDisplay(true); return; }
+      if (key === 'MR') { calcState.current = formatCalcNumber(calcState.memory); calcState.resetNext = true; updateCalcDisplay(true); return; }
+      if (key === 'M+') { calcState.memory += (parseFloat(calcState.current) || 0); calcState.resetNext = true; updateCalcDisplay(true); return; }
+      if (key === 'M-') { calcState.memory -= (parseFloat(calcState.current) || 0); calcState.resetNext = true; updateCalcDisplay(true); return; }
+      if (key === 'GT') { calcState.current = formatCalcNumber(calcState.grandTotal); calcState.resetNext = true; updateCalcDisplay(true); return; }
+
+      if (['+', '-', '*', '/'].includes(key)) {
+        if (calcState.previous !== null && calcState.operator && !calcState.resetNext) {
+          const res = calcCompute(parseFloat(calcState.previous), parseFloat(calcState.current), calcState.operator);
+          calcState.current = formatCalcNumber(res);
+          calcState.previous = calcState.current;
+        } else {
+          calcState.previous = calcState.current;
+        }
+        calcState.operator = key;
+        calcState.resetNext = true;
+        updateCalcDisplay(true);
+        return;
+      }
+
+      if (key === '=') {
+        if (calcState.previous !== null && calcState.operator) {
+          const a = parseFloat(calcState.previous);
+          const b = parseFloat(calcState.current);
+          calcState.lastOp = calcState.operator;
+          calcState.lastOperand = b;
+          const res = calcCompute(a, b, calcState.operator);
+          calcState.current = formatCalcNumber(res);
+          if (!calcState.error) calcState.grandTotal += res;
+          calcState.previous = null;
+          calcState.operator = null;
+          calcState.resetNext = true;
+        } else if (calcState.lastOp && calcState.lastOperand !== null) {
+          const res = calcCompute(parseFloat(calcState.current), calcState.lastOperand, calcState.lastOp);
+          calcState.current = formatCalcNumber(res);
+          if (!calcState.error) calcState.grandTotal += res;
+          calcState.resetNext = true;
+        }
+        updateCalcDisplay(true);
+      }
+    }
+
+    // 계산기 열려 있을 때 키보드 숫자/연산자 바로 입력 지원
+    window.addEventListener('keydown', (e) => {
+      if (!calcOpen) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+      const map = {
+        Enter: '=', '=': '=', Backspace: 'BS', Escape: 'AC', Delete: 'CE',
+        '+': '+', '-': '-', '*': '*', '/': '/', '%': '%', '.': '.'
+      };
+      const k = /^[0-9]$/.test(e.key) ? e.key : map[e.key];
+      if (!k) return;
+      e.preventDefault();
+      const btn = document.querySelector(`#calc-panel [data-ckey="${CSS.escape(k)}"]`);
+      calcPress(k, btn);
+    });
+
+    function focusNotebookPage(num) {
+      const ta = document.getElementById(`notebook-page-${num}`);
+      if (ta) {
+        ta.focus();
+        renderNotebookCells(num);
+      }
+    }
+
+    function saveNotebookPages() {
+      const p1 = document.getElementById('notebook-page-1')?.value || '';
+      try {
+        localStorage.setItem('kd_notebook_pages_v1', JSON.stringify({ p1 }));
+      } catch (e) {}
+      const st = document.getElementById('notebook-save-status');
+      if (st) {
+        st.textContent = '저장됨 ✓';
+        clearTimeout(window._nbSaveTimer);
+        window._nbSaveTimer = setTimeout(() => { st.textContent = '자동 저장'; }, 1200);
+      }
+    }
+
+    const DEFAULT_NOTEBOOK_POEM = [
+      '그곳이 멀지않다.',
+      '',
+      '            -푸른밤',
+      '너에게로',
+      '가지 않으려고',
+      '미친듯 걸었던 그 무수한 길도 실은',
+      '네게로 향한것이었다',
+      '까마득한 밤길을 혼자 걸어갈 때에도',
+      '내 응시에 날아간 별은 네 머리 위에서 반',
+      '짝였을 것이고, 내 한숨과 입김에 꽃들은',
+      '네게로 몸을 기울여 흔들렸을 것이다.',
+      '',
+      '사랑에서 치욕으로.다시',
+      '치욕에서 사랑으로.하루에도 몇번씩 네게',
+      '로 드리웠던',
+      '두레박.'
+    ].join('\n');
+
+    function loadNotebookPages() {
+      const t1 = document.getElementById('notebook-page-1');
+      if (!t1) return;
+      try {
+        const raw = localStorage.getItem('kd_notebook_pages_v1');
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (typeof data.p1 === 'string') {
+            // 기존 저장본에 '-푸른밤'이 왼쪽에 붙어있으면 살짝 오른쪽으로 자동 정렬 (1회)
+            let txt = data.p1;
+            if (/^[ \t]{0,6}-푸른밤/m.test(txt)) {
+              txt = txt.replace(/^[ \t]{0,6}-푸른밤/m, '            -푸른밤');
+              localStorage.setItem('kd_notebook_pages_v1', JSON.stringify({ p1: txt }));
+            }
+            t1.value = txt;
+            return;
+          }
+        }
+      } catch (e) {}
+      t1.value = DEFAULT_NOTEBOOK_POEM;
+    }
+
+    function clearNotebookPages() {
+      const t1 = document.getElementById('notebook-page-1');
+      if (t1) t1.value = '';
+      renderNotebookCells(1);
+      saveNotebookPages();
+    }
+
+    window.addEventListener('resize', () => {
+      if (notebookOpen) refreshAllNotebookGrids();
+    }, { passive: true });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadNotebookPages();
+      syncNotebookPanel();
+    });
+
     function toggleMiniSketchUp() {
       miniSuOpen = !miniSuOpen;
+      if (miniSuOpen) {
+        if (notebookOpen) { notebookOpen = false; syncNotebookPanel(); }
+        if (calcOpen) { calcOpen = false; syncCalcPanel(); }
+      }
       syncMiniSketchUp();
     }
 
