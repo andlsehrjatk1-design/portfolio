@@ -240,7 +240,7 @@
       body > *:not(#print-area) {
         display: none !important;
       }
-      #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal { 
+      #web-layout, header, footer, nav, aside, #modal-container, #upload-modal, #project-order-modal, #resume-modal, #portfolio-preview-modal, #access-request-modal { 
         display: none !important; 
       }
       #print-area {
@@ -279,13 +279,29 @@
       print-color-adjust: exact !important;
     }
     .pf-layout-tab {
-      transition: all 0.16s ease;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pf-layout-tab.is-active {
-      background: linear-gradient(135deg, #B56945, #8F4D2F) !important;
+      background: linear-gradient(135deg, #D86C94 0%, #8D74D6 100%) !important;
       color: #FFFFFF !important;
-      border-color: #E3A787 !important;
-      box-shadow: 0 2px 10px rgba(181, 105, 69, 0.35);
+      border-color: transparent !important;
+      box-shadow: 0 6px 16px -4px rgba(178, 102, 186, 0.45);
+      transform: translateY(-1px);
+    }
+    .pf-zoom-btn {
+      transition: all 0.15s ease;
+    }
+    .pf-zoom-btn.is-active {
+      background: #2A2433 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 8px rgba(42, 36, 51, 0.22);
+    }
+    .pf-preview-studio-bg {
+      background:
+        linear-gradient(to right, rgba(138, 115, 201, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(201, 106, 136, 0.065) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(255, 238, 245, 0.96) 0%, rgba(236, 244, 255, 0.96) 50%, rgba(235, 250, 244, 0.96) 100%);
+      background-size: 24px 24px, 24px 24px, 100% 100%;
     }
   </style>
 </head>
@@ -992,89 +1008,99 @@
   </div>
 
   <!-- ======================================================== -->
-  <!-- ⭐️ [포트폴리오 북 전체 페이지 미리보기 모달창]            -->
+  <!-- ⭐️ [포트폴리오 북 전체 페이지 미리보기 모달창 (2026 글래스 스튜디오)] -->
   <!-- ======================================================== -->
   <div
     id="portfolio-preview-modal"
     onclick="closePortfolioPreviewModal()"
-    class="fixed inset-0 z-50 bg-[#18120E]/90 backdrop-blur-md hidden flex-col"
+    class="fixed inset-0 z-50 pf-preview-studio-bg backdrop-blur-2xl hidden flex-col"
   >
+    <!-- 상단 플로팅 글래스 컨트롤 독 -->
     <div
-      class="sticky top-0 z-20 bg-[#231C17] text-[#FDFBF7] border-b border-[#43372E] px-4 sm:px-8 py-3 flex flex-col gap-2.5 shrink-0"
+      class="sticky top-0 z-20 bg-white/80 backdrop-blur-xl text-[#2A2433] border-b border-[#E6DCF2] shadow-[0_8px_30px_rgba(42,36,51,0.06)] px-4 sm:px-7 py-3 flex flex-col gap-2.5 shrink-0"
       onclick="event.stopPropagation()"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 flex-wrap">
-          <span class="px-2.5 py-1 bg-[#9A5B3C] text-[#FDFBF7] text-xs font-mono font-bold uppercase rounded">
-            Portfolio Book Preview
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="px-3 py-1 text-white text-[10.5px] font-mono font-bold uppercase tracking-wider rounded-full shadow-xs" style="background: linear-gradient(135deg, #D86C94, #8D74D6);">
+            Portfolio Studio
           </span>
-          <span class="text-sm sm:text-base font-bold font-display">포트폴리오 미리보기</span>
-          <span id="portfolio-preview-count" class="text-xs font-mono text-[#E5D5C3]">총 0페이지 · A4 가로형</span>
+          <span class="text-sm sm:text-base font-extrabold font-display text-[#241E2C]">포트폴리오 북 미리보기</span>
+          <span id="portfolio-preview-count" class="px-2.5 py-0.5 rounded-full bg-[#F6EFFA] border border-[#E5D9F2] text-[11px] font-mono font-semibold text-[#5E4E75]">총 0페이지 · A4 가로형</span>
         </div>
-        <div class="flex items-center gap-2">
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- 배율(Zoom) 세그먼트 컨트롤 -->
+          <div class="hidden sm:flex items-center gap-0.5 p-0.5 rounded-full bg-[#F3EDF8] border border-[#E4D9F0]">
+            <button type="button" data-zoom="75" onclick="setPortfolioPreviewZoom(75)" class="pf-zoom-btn px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#5A4D6D] hover:text-[#2A2433] cursor-pointer">75%</button>
+            <button type="button" data-zoom="90" onclick="setPortfolioPreviewZoom(90)" class="pf-zoom-btn px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#5A4D6D] hover:text-[#2A2433] cursor-pointer">90%</button>
+            <button type="button" data-zoom="100" onclick="setPortfolioPreviewZoom(100)" class="pf-zoom-btn is-active px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#5A4D6D] hover:text-[#2A2433] cursor-pointer">100%</button>
+          </div>
+
           <button
             onclick="closePortfolioPreviewModal(); generatePDF('portfolio');"
-            class="px-3.5 py-2 bg-[#9A5B3C] hover:bg-[#82492D] text-[#FDFBF7] text-xs font-bold uppercase tracking-wider rounded transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+            class="px-4 py-2 text-white text-xs font-bold tracking-wide rounded-full transition-all cursor-pointer flex items-center gap-1.5 shadow-[0_6px_18px_-4px_rgba(178,102,186,0.55)] hover:brightness-105"
+            style="background: linear-gradient(135deg, #D86C94 0%, #8D74D6 100%);"
           >
-            <span>📥 선택한 레이아웃 PDF 저장 / 인쇄</span>
+            <span>📥 PDF 저장 / 인쇄</span>
           </button>
           <button
             onclick="closePortfolioPreviewModal()"
-            class="px-3.5 py-2 bg-[#3A2E25] hover:bg-[#4E3E32] text-[#F7F3EC] border border-[#5A4D43] text-xs font-bold rounded transition-all cursor-pointer"
+            class="px-3.5 py-2 bg-white/90 hover:bg-[#FAF2F7] text-[#3B3248] border border-[#E3D8EE] text-xs font-bold rounded-full transition-all cursor-pointer shadow-xs"
           >
             ✕ 닫기
           </button>
         </div>
       </div>
 
-      <!-- ⭐️ 포트폴리오 출력 레이아웃 선택 바 (6종) -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#3A2F27]">
+      <!-- ⭐️ 본문 7종 + 표지 5종 + 목차 5종 + 폰트 10종 통합 글래스 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EFE7F6]">
         <div id="portfolio-layout-tabs" class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-layout="classic" onclick="setPortfolioLayout('classic')" class="pf-layout-tab px-2.5 py-1.5 rounded text-[11px] font-bold border border-[#54463B] bg-[#302720] text-[#E9DFD3] hover:bg-[#40342B] cursor-pointer">
+          <button type="button" data-layout="classic" onclick="setPortfolioLayout('classic')" class="pf-layout-tab px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E4D9F0] bg-white/90 text-[#3C334B] hover:border-[#D86C94] cursor-pointer">
             1. 모던 클래식
           </button>
-          <button type="button" data-layout="fullscreen" onclick="setPortfolioLayout('fullscreen')" class="pf-layout-tab px-2.5 py-1.5 rounded text-[11px] font-bold border border-[#54463B] bg-[#302720] text-[#E9DFD3] hover:bg-[#40342B] cursor-pointer">
+          <button type="button" data-layout="fullscreen" onclick="setPortfolioLayout('fullscreen')" class="pf-layout-tab px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E4D9F0] bg-white/90 text-[#3C334B] hover:border-[#D86C94] cursor-pointer">
             2. 클래식 풀스크린
           </button>
-          <button type="button" data-layout="editorial" onclick="setPortfolioLayout('editorial')" class="pf-layout-tab px-2.5 py-1.5 rounded text-[11px] font-bold border border-[#54463B] bg-[#302720] text-[#E9DFD3] hover:bg-[#40342B] cursor-pointer">
+          <button type="button" data-layout="editorial" onclick="setPortfolioLayout('editorial')" class="pf-layout-tab px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E4D9F0] bg-white/90 text-[#3C334B] hover:border-[#D86C94] cursor-pointer">
             3. 에디토리얼 7:3
           </button>
-          <button type="button" data-layout="bento" onclick="setPortfolioLayout('bento')" class="pf-layout-tab px-2.5 py-1.5 rounded text-[11px] font-bold border border-[#54463B] bg-[#302720] text-[#E9DFD3] hover:bg-[#40342B] cursor-pointer">
+          <button type="button" data-layout="bento" onclick="setPortfolioLayout('bento')" class="pf-layout-tab px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E4D9F0] bg-white/90 text-[#3C334B] hover:border-[#D86C94] cursor-pointer">
             4. 벤토 1P 요약
           </button>
-          <button type="button" data-layout="blueprint" onclick="setPortfolioLayout('blueprint')" class="pf-layout-tab px-2.5 py-1.5 rounded text-[11px] font-bold border border-[#54463B] bg-[#302720] text-[#E9DFD3] hover:bg-[#40342B] cursor-pointer">
+          <button type="button" data-layout="blueprint" onclick="setPortfolioLayout('blueprint')" class="pf-layout-tab px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E4D9F0] bg-white/90 text-[#3C334B] hover:border-[#D86C94] cursor-pointer">
             5. CAD 블루프린트
           </button>
-          <button type="button" data-layout="compact" onclick="setPortfolioLayout('compact')" class="pf-layout-tab px-2.5 py-1.5 rounded text-[11px] font-bold border border-[#54463B] bg-[#302720] text-[#E9DFD3] hover:bg-[#40342B] cursor-pointer">
+          <button type="button" data-layout="compact" onclick="setPortfolioLayout('compact')" class="pf-layout-tab px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E4D9F0] bg-white/90 text-[#3C334B] hover:border-[#D86C94] cursor-pointer">
             6. 콤팩트 2-Up
           </button>
-          <button type="button" data-layout="bento_fullscreen" onclick="setPortfolioLayout('bento_fullscreen')" class="pf-layout-tab px-2.5 py-1.5 rounded text-[11px] font-bold border border-[#54463B] bg-[#302720] text-[#E9DFD3] hover:bg-[#40342B] cursor-pointer">
+          <button type="button" data-layout="bento_fullscreen" onclick="setPortfolioLayout('bento_fullscreen')" class="pf-layout-tab px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#E4D9F0] bg-white/90 text-[#3C334B] hover:border-[#D86C94] cursor-pointer">
             7. 벤토+풀스크린
           </button>
-          <span class="text-[#54463B] px-1 hidden sm:inline">|</span>
-          <label class="flex items-center gap-1.5 text-[11px] font-mono text-[#E5D5C3]">
-            <span>📘 표지</span>
-            <select id="preview-cover-select" onchange="setPortfolioCoverStyle(this.value)" class="px-2 py-1.5 rounded bg-[#302720] border border-[#54463B] text-[#FDFBF7] text-[11px] font-bold focus:outline-none focus:border-[#E3A787] cursor-pointer">
-              <option value="minimal">1. 미니멀 타이포 (기본)</option>
-              <option value="split_hero">2. 5:5 스플릿 비주얼</option>
-              <option value="full_bleed">3. 풀블리드 매거진</option>
-              <option value="architect_frame">4. 건축 프레임 모던</option>
-              <option value="blueprint_cover">5. CAD 도면 표지</option>
+          <span class="text-[#D8CCE6] px-1 hidden sm:inline">|</span>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E4D9F0] text-[11px] font-mono text-[#5D4F72] shadow-2xs">
+            <span>📘</span>
+            <select id="preview-cover-select" onchange="setPortfolioCoverStyle(this.value)" class="bg-transparent text-[#2A2433] text-[11px] font-bold focus:outline-none cursor-pointer">
+              <option value="minimal">표지 1. 미니멀 타이포</option>
+              <option value="split_hero">표지 2. 5:5 스플릿 비주얼</option>
+              <option value="full_bleed">표지 3. 풀블리드 매거진</option>
+              <option value="architect_frame">표지 4. 건축 프레임 모던</option>
+              <option value="blueprint_cover">표지 5. CAD 도면 표지</option>
             </select>
           </label>
-          <label class="flex items-center gap-1.5 text-[11px] font-mono text-[#E5D5C3]">
-            <span>📑 목차</span>
-            <select id="preview-toc-select" onchange="setPortfolioTocStyle(this.value)" class="px-2 py-1.5 rounded bg-[#302720] border border-[#54463B] text-[#FDFBF7] text-[11px] font-bold focus:outline-none focus:border-[#E3A787] cursor-pointer">
-              <option value="gallery_cards">1. 갤러리 카드 (기본)</option>
-              <option value="editorial_list">2. 에디토리얼 리스트</option>
-              <option value="bento_toc">3. 벤토 썸네일 보드</option>
-              <option value="minimal_typo">4. 미니멀 타이포 목차</option>
-              <option value="blueprint_index">5. CAD 도면 일람표</option>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E4D9F0] text-[11px] font-mono text-[#5D4F72] shadow-2xs">
+            <span>📑</span>
+            <select id="preview-toc-select" onchange="setPortfolioTocStyle(this.value)" class="bg-transparent text-[#2A2433] text-[11px] font-bold focus:outline-none cursor-pointer">
+              <option value="gallery_cards">목차 1. 갤러리 카드</option>
+              <option value="editorial_list">목차 2. 에디토리얼 리스트</option>
+              <option value="bento_toc">목차 3. 벤토 썸네일 보드</option>
+              <option value="minimal_typo">목차 4. 미니멀 타이포</option>
+              <option value="blueprint_index">목차 5. CAD 도면 일람표</option>
             </select>
           </label>
-          <label class="flex items-center gap-1.5 text-[11px] font-mono text-[#E5D5C3]">
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E4D9F0] text-[11px] font-mono text-[#5D4F72] shadow-2xs">
             <span>🔤</span>
-            <select id="preview-font-select" onchange="setSiteFontPreset(this.value)" class="px-2 py-1.5 rounded bg-[#302720] border border-[#54463B] text-[#FDFBF7] text-[11px] font-bold focus:outline-none focus:border-[#E3A787] cursor-pointer">
+            <select id="preview-font-select" onchange="setSiteFontPreset(this.value)" class="bg-transparent text-[#2A2433] text-[11px] font-bold focus:outline-none cursor-pointer">
               <option value="editorial">1. 건축 에디토리얼</option>
               <option value="swiss">2. 스위스 모던 스튜디오</option>
               <option value="boutique">3. 감성 명조 부티크</option>
@@ -1088,20 +1114,145 @@
             </select>
           </label>
         </div>
-        <div class="flex items-center gap-2 text-[11px] text-[#CDBBA8] font-mono">
+        <div class="flex items-center gap-2 text-[11px] text-[#6B5D80] font-mono">
           <span id="portfolio-layout-desc">화이트 바탕 · 1페이지 1장 정통 와이드 뷰</span>
-          <span class="hidden md:inline text-[#6E5D4F]">|</span>
-          <span class="hidden md:inline text-[#E8C4A0]">💡 인쇄 시 '배경 그래픽' 체크 권장</span>
+          <span class="hidden md:inline text-[#D8CCE6]">|</span>
+          <span class="hidden md:inline text-[#B35A7E] font-semibold">💡 인쇄 시 '배경 그래픽' 체크 권장</span>
         </div>
       </div>
     </div>
 
     <div
       id="portfolio-preview-body"
-      class="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6"
+      class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-10 space-y-8 relative"
       onclick="event.stopPropagation()"
     >
       <!-- JS로 A4 가로형 페이지 시트들이 렌더링됩니다 -->
+    </div>
+
+    <!-- 우측 하단 플로팅 맨 위로 버튼 -->
+    <button
+      type="button"
+      onclick="event.stopPropagation(); document.getElementById('portfolio-preview-body')?.scrollTo({ top: 0, behavior: 'smooth' });"
+      class="fixed bottom-6 right-6 z-30 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white text-[#2A2433] border border-[#E4D9F0] shadow-[0_10px_28px_rgba(42,36,51,0.14)] text-xs font-mono font-bold backdrop-blur-md cursor-pointer transition-all hover:-translate-y-0.5"
+    >
+      ↑ TOP
+    </button>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- ⭐️ [이력서·자소서 & 포트폴리오 비공개 열람 요청 모달창]     -->
+  <!-- ======================================================== -->
+  <div
+    id="access-request-modal"
+    onclick="closeAccessRequestModal()"
+    class="fixed inset-0 z-[60] bg-[#1D1726]/55 backdrop-blur-md hidden items-center justify-center p-4"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="w-full max-w-md rounded-[2rem] bg-white/95 backdrop-blur-xl border border-white ring-1 ring-[#E7DFF0] shadow-[0_28px_70px_-15px_rgba(42,36,51,0.32)] overflow-hidden"
+    >
+      <!-- 상단 파스텔 오로라 헤더 -->
+      <div class="px-6 pt-6 pb-4 border-b border-[#EFE7F6] flex items-start justify-between gap-3" style="background: linear-gradient(135deg, rgba(255,238,245,0.92), rgba(236,244,255,0.92), rgba(235,250,244,0.92));">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold text-white shadow-2xs" style="background: linear-gradient(135deg, #D86C94, #8D74D6);">
+            <span>🔒 PRIVATE ACCESS</span>
+            <span>·</span>
+            <span id="access-req-doc-label">포트폴리오 · 이력서</span>
+          </div>
+          <h3 class="text-lg font-extrabold font-display text-[#241E2C] leading-snug">열람 · 다운로드 요청 안내</h3>
+          <p class="text-xs text-[#5E5270] leading-relaxed">
+            개인정보 및 작품 저작권 보호를 위해 일반 다운로드를 제한하고 있습니다.<br />
+            회신 받으실 메일 주소를 남겨주시거나 아래 연락처로 문의해 주세요.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeAccessRequestModal()"
+          class="w-8 h-8 rounded-full bg-white/90 hover:bg-[#FCE8F0] border border-[#E5DCEF] text-[#3C334B] text-xs font-bold flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+          aria-label="닫기"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 본문: 요청 메일 입력 폼 + Google / Kakao / 연락처 -->
+      <div class="p-6 space-y-4">
+        <form onsubmit="submitAccessRequest(event)" class="space-y-2.5">
+          <div>
+            <label for="access-req-email" class="block text-[11px] font-mono font-bold text-[#4D415E] mb-1">
+              회신 받으실 이메일 주소 <span class="text-[#C96A88]">*</span>
+            </label>
+            <input
+              id="access-req-email"
+              type="email"
+              required
+              placeholder="example@company.com"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7FC] border border-[#E4D9F0] text-sm text-[#241E2C] placeholder-[#A295B5] focus:outline-none focus:border-[#C96A88] focus:bg-white transition-colors"
+            />
+          </div>
+          <div>
+            <label for="access-req-org" class="block text-[11px] font-mono font-bold text-[#4D415E] mb-1">
+              성함 / 소속 (선택)
+            </label>
+            <input
+              id="access-req-org"
+              type="text"
+              placeholder="예: ○○인테리어 채용담당자"
+              class="w-full px-3.5 py-2 rounded-xl bg-[#FAF7FC] border border-[#E4D9F0] text-xs text-[#241E2C] placeholder-[#A295B5] focus:outline-none focus:border-[#C96A88] focus:bg-white transition-colors"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 rounded-full text-white text-xs font-bold tracking-wide shadow-[0_8px_20px_-6px_rgba(178,102,186,0.55)] hover:brightness-105 cursor-pointer transition-all"
+            style="background: linear-gradient(135deg, #D86C94 0%, #8D74D6 100%);"
+          >
+            📩 메일로 열람 요청 보내기
+          </button>
+          <p id="access-req-feedback" class="hidden text-[11px] font-medium text-[#8B4465] bg-[#FFF0F6] border border-[#F3C8DA] rounded-xl px-3 py-2 text-center"></p>
+        </form>
+
+        <!-- 직접 문의 연락처 카드 (Google / Kakao / 전화번호) -->
+        <div class="pt-3 border-t border-[#EFE7F6] space-y-2">
+          <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#7A6B8F]">Direct Contact</div>
+
+          <!-- Google 메일 -->
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#FAF8FC] border border-[#E8DFF2] hover:border-[#D86C94] transition-colors">
+            <a href="mailto:andlsehrjatk1@gmail.com" class="flex items-center gap-2.5 min-w-0 flex-1">
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+              </svg>
+              <span class="text-xs sm:text-sm font-mono font-bold text-[#241E2C] truncate">andlsehrjatk1@gmail.com</span>
+            </a>
+            <button type="button" onclick="copyContactInfo('andlsehrjatk1@gmail.com', 'Google 메일')" class="px-2.5 py-1 rounded-full bg-white border border-[#E2D6EE] hover:bg-[#FCE8F0] text-[10px] font-mono font-bold text-[#5A4C6E] cursor-pointer shrink-0">복사</button>
+          </div>
+
+          <!-- Kakao 메일 -->
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#FFFDF2] border border-[#F3E5AB] hover:border-[#E5C100] transition-colors">
+            <a href="mailto:joesia12@kakao.com" class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-5 h-5 rounded-md bg-[#FEE500] flex items-center justify-center shrink-0 shadow-2xs">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.31 4.62 6.72-.16.58-.58 2.1-.67 2.43-.11.41.15.4.32.29.13-.09 2.09-1.42 2.94-2 .89.13 1.82.2 2.79.2 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/>
+                </svg>
+              </span>
+              <span class="text-xs sm:text-sm font-mono font-bold text-[#241E2C] truncate">joesia12@kakao.com</span>
+            </a>
+            <button type="button" onclick="copyContactInfo('joesia12@kakao.com', 'Kakao 메일')" class="px-2.5 py-1 rounded-full bg-white border border-[#EFE0A0] hover:bg-[#FFF6C8] text-[10px] font-mono font-bold text-[#594A17] cursor-pointer shrink-0">복사</button>
+          </div>
+
+          <!-- 연락처 (전화번호) -->
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F4FBF8] border border-[#D4EFE3] hover:border-[#6BC4A0] transition-colors">
+            <a href="tel:010-6692-8750" class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-5 h-5 rounded-full bg-[#3BB285] text-white text-[11px] flex items-center justify-center shrink-0">📞</span>
+              <span class="text-xs sm:text-sm font-mono font-bold text-[#1D3B30] tracking-wide">010-6692-8750</span>
+            </a>
+            <button type="button" onclick="copyContactInfo('010-6692-8750', '연락처')" class="px-2.5 py-1 rounded-full bg-white border border-[#CBE8DB] hover:bg-[#E4F7EE] text-[10px] font-mono font-bold text-[#275C47] cursor-pointer shrink-0">복사</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -4564,6 +4715,19 @@
         return { pages: htmlPages, totalPages, layout };
     }
 
+    let portfolioPreviewZoom = 100;
+
+    function setPortfolioPreviewZoom(zoomVal) {
+      portfolioPreviewZoom = [75, 90, 100].includes(Number(zoomVal)) ? Number(zoomVal) : 100;
+      document.querySelectorAll('.pf-zoom-btn').forEach(btn => {
+        btn.classList.toggle('is-active', Number(btn.dataset.zoom) === portfolioPreviewZoom);
+      });
+      const maxW = portfolioPreviewZoom === 75 ? '820px' : (portfolioPreviewZoom === 90 ? '960px' : '1120px');
+      document.querySelectorAll('.pf-preview-sheet-wrap').forEach(el => {
+        el.style.maxWidth = maxW;
+      });
+    }
+
     function renderPortfolioPreviewPages(layoutId) {
       const body = document.getElementById('portfolio-preview-body');
       const countEl = document.getElementById('portfolio-preview-count');
@@ -4572,27 +4736,119 @@
       const activeLayout = PORTFOLIO_LAYOUT_CONFIG[layoutId] ? layoutId : getSelectedPortfolioLayout();
       const cfg = PORTFOLIO_LAYOUT_CONFIG[activeLayout];
       const { pages, totalPages } = buildPortfolioPagesHTML(activeLayout);
+      const maxW = portfolioPreviewZoom === 75 ? '820px' : (portfolioPreviewZoom === 90 ? '960px' : '1120px');
 
       if (countEl) {
-        countEl.textContent = `총 ${totalPages}페이지 · A4 가로형 · [${cfg.name}]`;
+        countEl.textContent = `총 ${totalPages}페이지 · A4 가로형 · ${cfg.name}`;
       }
 
-      body.innerHTML = pages.map((pageHtml, idx) => `
-        <div class="max-w-[1080px] mx-auto space-y-2">
-          <div class="flex items-center justify-between text-xs font-mono text-[#E5D5C3] px-1">
-            <span>PAGE ${String(idx + 1).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}</span>
-            <span>${cfg.name} · A4 Landscape</span>
+      body.innerHTML = pages.map((pageHtml, idx) => {
+        const pageTag = idx === 0 ? 'COVER · 표지' : (idx === 1 ? 'INDEX · 목차' : `${cfg.name}`);
+        return `
+          <div class="pf-preview-sheet-wrap mx-auto space-y-2.5 transition-all duration-200" style="max-width: ${maxW};">
+            <div class="flex items-center justify-between text-[11px] font-mono px-1">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-[#E4D9F0] text-[#2A2433] font-bold shadow-2xs">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background: linear-gradient(135deg, #D86C94, #8D74D6);"></span>
+                  PAGE ${String(idx + 1).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#F6EFFA]/90 border border-[#E6DAF2] text-[#6B5886] font-semibold">
+                  ${pageTag}
+                </span>
+              </div>
+              <span class="text-[#7A6B8F] font-medium">A4 Landscape · 297×210mm</span>
+            </div>
+            <div class="bg-white text-stone-900 shadow-[0_24px_60px_-15px_rgba(42,36,51,0.18)] p-5 sm:p-8 rounded-2xl border border-white ring-1 ring-[#E7DFF0] overflow-x-auto transition-transform duration-300">
+              ${pageHtml}
+            </div>
           </div>
-          <div class="bg-white text-stone-900 shadow-2xl p-5 sm:p-8 rounded-md border border-[#DDD0C0] overflow-x-auto">
-            ${pageHtml}
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       body.scrollTop = 0;
     }
 
+    let activeAccessRequestDoc = '포트폴리오 · 이력서';
+
+    function openAccessRequestModal(docLabel) {
+      activeAccessRequestDoc = docLabel || '포트폴리오 · 이력서';
+      const modal = document.getElementById('access-request-modal');
+      const labelEl = document.getElementById('access-req-doc-label');
+      const fb = document.getElementById('access-req-feedback');
+      if (labelEl) labelEl.textContent = activeAccessRequestDoc;
+      if (fb) {
+        fb.textContent = '';
+        fb.classList.add('hidden');
+      }
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => {
+        const emailInput = document.getElementById('access-req-email');
+        if (emailInput) emailInput.focus();
+      }, 60);
+    }
+
+    function closeAccessRequestModal() {
+      const modal = document.getElementById('access-request-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function copyContactInfo(val, label) {
+      const fb = document.getElementById('access-req-feedback');
+      const showMsg = (msg) => {
+        if (!fb) return;
+        fb.textContent = msg;
+        fb.classList.remove('hidden');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => {
+          showMsg(`✅ ${label}(${val})이(가) 클립보드에 복사되었습니다.`);
+        }).catch(() => {
+          showMsg(`📋 ${label}: ${val}`);
+        });
+      } else {
+        showMsg(`📋 ${label}: ${val}`);
+      }
+    }
+
+    function submitAccessRequest(e) {
+      e.preventDefault();
+      const emailEl = document.getElementById('access-req-email');
+      const orgEl = document.getElementById('access-req-org');
+      const fb = document.getElementById('access-req-feedback');
+      const reqEmail = (emailEl?.value || '').trim();
+      const reqOrg = (orgEl?.value || '').trim();
+      if (!reqEmail) return;
+
+      const subject = `[열람 요청] 조재형 ${activeAccessRequestDoc}`;
+      const bodyLines = [
+        `안녕하세요, 조재형 디자이너님.`,
+        `${activeAccessRequestDoc} 열람 및 전달을 요청드립니다.`,
+        ``,
+        `- 회신 받을 이메일: ${reqEmail}`,
+        reqOrg ? `- 성함 / 소속: ${reqOrg}` : '',
+        `- 요청 자료: ${activeAccessRequestDoc}`
+      ].filter(Boolean).join('\n');
+
+      const mailtoUrl = `mailto:andlsehrjatk1@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines)}`;
+      window.location.href = mailtoUrl;
+
+      if (fb) {
+        fb.textContent = `📩 요청 메일 창이 열립니다. 메일 앱이 실행되지 않으면 아래 andlsehrjatk1@gmail.com 또는 joesia12@kakao.com으로 회신 메일(${reqEmail})을 보내주세요.`;
+        fb.classList.remove('hidden');
+      }
+    }
+
     function openPortfolioPreviewModal() {
+      if (typeof isEditorMode === 'undefined' || !isEditorMode) {
+        openAccessRequestModal('포트폴리오 미리보기 · 다운로드');
+        return;
+      }
       const modal = document.getElementById('portfolio-preview-modal');
       if (!modal) return;
 
@@ -4630,6 +4886,10 @@
     // ⭐️ [A4 다권 구성 PDF 생성 엔진: 멀티 레이아웃 & 1장 이력서] ⭐️
     // ========================================================
     function generatePDF(type) {
+      if (typeof isEditorMode === 'undefined' || !isEditorMode) {
+        openAccessRequestModal(type === 'resume' ? '이력서 · 자기소개서' : '포트폴리오 북 (PDF)');
+        return;
+      }
       const printArea = document.getElementById('print-area');
       const dynamicStyle = document.getElementById('dynamic-print-style');
       
