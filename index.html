@@ -168,41 +168,107 @@
       transform: scale(0.98);
     }
 
-    /* 1. 다크·프라이머리 버튼 (딥 플럼 → 오키드 → 로즈 그라디언트) */
-    #web-layout button[class*="bg-[#2A2433]"],
-    #web-layout button[class*="bg-[#3A2E25]"] {
-      background-image: linear-gradient(135deg, #2A2433 0%, #5F3B70 52%, #C96A88 100%) !important;
-      border-color: rgba(255, 255, 255, 0.25) !important;
-      box-shadow: 0 6px 18px -4px rgba(95, 59, 112, 0.42) !important;
+    /* ⭐️ 전역 버튼 3D 입체감 + 생동감 있는 눌림(Tactile Push) 효과 ⭐️ */
+    #web-layout button:not(.dexin-key):not([title*="360°"]),
+    #web-layout a[href="#portfolio"]:not(#web-nav-portfolio),
+    #portfolio-preview-modal button,
+    #access-request-modal button {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, filter 0.14s ease, border-color 0.14s ease !important;
+      will-change: transform, box-shadow;
+    }
+    #web-layout button:not(.dexin-key):not([title*="360°"]):hover,
+    #web-layout a[href="#portfolio"]:not(#web-nav-portfolio):hover,
+    #portfolio-preview-modal button:hover,
+    #access-request-modal button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.03);
+    }
+    #web-layout button:not(.dexin-key):not([title*="360°"]):active,
+    #web-layout a[href="#portfolio"]:not(#web-nav-portfolio):active,
+    #portfolio-preview-modal button:active,
+    #access-request-modal button:active {
+      transform: translateY(2.5px) scale(0.975) !important;
+      filter: brightness(0.97);
     }
 
-    /* 2. 포인트·하이라이트 버튼 (코랄 로즈 → 라벤더 → 스카이 오로라 그라디언트) */
-    #web-layout button[class*="bg-[#C96A88]"],
+    /* 1. 다크·프라이머리 버튼 (3D 입체 딥 플럼 → 오키드 → 로즈 그라디언트) */
+    #web-layout button[class*="bg-[#2A2433]"]:not(.dexin-key),
+    #web-layout button[class*="bg-[#3A2E25]"]:not(.dexin-key) {
+      background-image: linear-gradient(135deg, #2A2433 0%, #5F3B70 52%, #C96A88 100%) !important;
+      border-color: rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 4px 0 #1B1524, 0 10px 22px -6px rgba(95, 59, 112, 0.48), inset 0 1.5px 0 rgba(255, 255, 255, 0.32) !important;
+    }
+    #web-layout button[class*="bg-[#2A2433]"]:not(.dexin-key):active,
+    #web-layout button[class*="bg-[#3A2E25]"]:not(.dexin-key):active {
+      box-shadow: 0 1px 0 #1B1524, 0 3px 8px -2px rgba(95, 59, 112, 0.35), inset 0 2px 5px rgba(0, 0, 0, 0.28) !important;
+    }
+
+    /* 2. 포인트·하이라이트 버튼 (3D 입체 코랄 로즈 → 라벤더 → 스카이 오로라 그라디언트) */
+    #web-layout button[class*="bg-[#C96A88]"]:not(.dexin-key),
     #web-layout a[href="#portfolio"]:not(#web-nav-portfolio) {
       background-image: linear-gradient(135deg, #E26D94 0%, #B46FD1 55%, #6B94E8 100%) !important;
-      border-color: rgba(255, 255, 255, 0.35) !important;
-      box-shadow: 0 6px 20px -4px rgba(180, 111, 209, 0.48) !important;
+      border-color: rgba(255, 255, 255, 0.42) !important;
+      box-shadow: 0 4px 0 #7E459E, 0 10px 24px -6px rgba(180, 111, 209, 0.54), inset 0 1.5px 0 rgba(255, 255, 255, 0.45) !important;
+    }
+    #web-layout button[class*="bg-[#C96A88]"]:not(.dexin-key):active,
+    #web-layout a[href="#portfolio"]:not(#web-nav-portfolio):active {
+      box-shadow: 0 1px 0 #7E459E, 0 3px 8px -2px rgba(180, 111, 209, 0.42), inset 0 2px 5px rgba(0, 0, 0, 0.22) !important;
     }
 
-    /* 3. 라이트·파스텔 버튼 (진주빛 핑크 → 스카이 → 민트 파스텔 그라디언트, 투명 유리 bg-white/10 제외) */
-    #web-layout button[class*="bg-[#FFF8FB]"],
-    #web-layout button[class*="bg-[#F4F8FF]"],
-    #web-layout button[class*="bg-[#FFF0F5]"],
-    #web-layout button[class*="bg-[#FDFBF7]"],
-    #web-layout button[class~="bg-white"],
-    #web-layout button[class*="bg-white/9"] {
+    /* 3. 라이트·파스텔 버튼 (3D 입체 진주빛 핑크 → 스카이 → 민트 파스텔 그라디언트) */
+    #web-layout button[class*="bg-[#FFF8FB]"]:not(.dexin-key),
+    #web-layout button[class*="bg-[#F4F8FF]"]:not(.dexin-key),
+    #web-layout button[class*="bg-[#FFF0F5]"]:not(.dexin-key),
+    #web-layout button[class*="bg-[#FDFBF7]"]:not(.dexin-key),
+    #web-layout button[class~="bg-white"]:not(.dexin-key),
+    #web-layout button[class*="bg-white/9"]:not(.dexin-key) {
       background-image: linear-gradient(135deg, #FFF2F7 0%, #EDF5FF 52%, #EAFAF4 100%) !important;
-      box-shadow: 0 4px 12px -4px rgba(166, 134, 194, 0.25) !important;
+      box-shadow: 0 3.5px 0 #D6C8E6, 0 8px 16px -6px rgba(154, 124, 186, 0.30), inset 0 1.5px 0 rgba(255, 255, 255, 0.95) !important;
     }
-    #web-layout button[class*="bg-[#FFF8FB]"]:hover,
-    #web-layout button[class*="bg-[#F4F8FF]"]:hover,
-    #web-layout button[class*="bg-[#FFF0F5]"]:hover,
-    #web-layout button[class*="bg-[#FDFBF7]"]:hover,
-    #web-layout button[class~="bg-white"]:hover,
-    #web-layout button[class*="bg-white/9"]:hover {
+    #web-layout button[class*="bg-[#FFF8FB]"]:not(.dexin-key):hover,
+    #web-layout button[class*="bg-[#F4F8FF]"]:not(.dexin-key):hover,
+    #web-layout button[class*="bg-[#FFF0F5]"]:not(.dexin-key):hover,
+    #web-layout button[class*="bg-[#FDFBF7]"]:not(.dexin-key):hover,
+    #web-layout button[class~="bg-white"]:not(.dexin-key):hover,
+    #web-layout button[class*="bg-white/9"]:not(.dexin-key):hover {
       background-image: linear-gradient(135deg, #FFE0EC 0%, #DCEBFF 52%, #D5F6E9 100%) !important;
       border-color: #C96A88 !important;
-      box-shadow: 0 8px 18px -4px rgba(201, 106, 136, 0.32) !important;
+      box-shadow: 0 5px 0 #CEADC8, 0 12px 22px -6px rgba(201, 106, 136, 0.36), inset 0 1.5px 0 #FFFFFF !important;
+    }
+    #web-layout button[class*="bg-[#FFF8FB]"]:not(.dexin-key):active,
+    #web-layout button[class*="bg-[#F4F8FF]"]:not(.dexin-key):active,
+    #web-layout button[class*="bg-[#FFF0F5]"]:not(.dexin-key):active,
+    #web-layout button[class*="bg-[#FDFBF7]"]:not(.dexin-key):active,
+    #web-layout button[class~="bg-white"]:not(.dexin-key):active,
+    #web-layout button[class*="bg-white/9"]:not(.dexin-key):active {
+      box-shadow: 0 1px 0 #D6C8E6, 0 2px 6px -2px rgba(154, 124, 186, 0.25), inset 0 2px 4px rgba(120, 90, 150, 0.16) !important;
+    }
+
+    /* 4. 옐로우·앰버 버튼 → 홈페이지 파스텔 톤과 어우러지는 크림 버터옐로우 → 살구 → 소프트 피치 파스텔 3D 그라디언트 */
+    button[class*="bg-amber-400"],
+    button[class*="bg-amber-300"],
+    button[class*="bg-yellow-400"],
+    button[class*="bg-yellow-300"],
+    span[class*="bg-amber-400"] {
+      background-image: linear-gradient(135deg, #FFF3BF 0%, #FFE5B4 52%, #FFD9DE 100%) !important;
+      background-color: #FFF0BC !important;
+      color: #2A2433 !important;
+      border-color: #EBD2A8 !important;
+      box-shadow: 0 3.5px 0 #DFC39B, 0 8px 18px -6px rgba(214, 168, 122, 0.38), inset 0 1.5px 0 rgba(255, 255, 255, 0.92) !important;
+    }
+    button[class*="bg-amber-400"]:hover,
+    button[class*="bg-amber-300"]:hover,
+    button[class*="bg-yellow-400"]:hover,
+    button[class*="bg-yellow-300"]:hover {
+      background-image: linear-gradient(135deg, #FFECA3 0%, #FFD89B 52%, #FFC7D2 100%) !important;
+      border-color: #D89A8C !important;
+      box-shadow: 0 5px 0 #D7B489, 0 12px 22px -6px rgba(216, 154, 140, 0.42), inset 0 1.5px 0 #FFFFFF !important;
+    }
+    button[class*="bg-amber-400"]:active,
+    button[class*="bg-amber-300"]:active,
+    button[class*="bg-yellow-400"]:active,
+    button[class*="bg-yellow-300"]:active {
+      box-shadow: 0 1px 0 #DFC39B, 0 2px 6px -2px rgba(214, 168, 122, 0.30), inset 0 2px 4px rgba(160, 120, 80, 0.16) !important;
     }
 
     /* ⭐️ 부드러운 스크롤 등장 & 카드 인터랙션 애니메이션 ⭐️ */
@@ -353,6 +419,18 @@
     @keyframes dexinLcdFlash {
       0% { opacity: 0.22; }
       100% { opacity: 1; }
+    }
+
+    /* ⭐️ 인스타 스토리 동그라미 프로필 테두리 (클릭 시 360° 뷰어) */
+    .ig-story-ring {
+      background: conic-gradient(from 215deg, #FEDA75, #FA7E1E, #D62976, #962FBF, #4F5BD5, #FEDA75);
+      padding: 3.5px;
+      border-radius: 9999px;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .ig-story-ring:hover {
+      transform: scale(1.06);
+      box-shadow: 0 12px 30px -6px rgba(214, 41, 118, 0.48);
     }
   </style>
 </head>
@@ -691,14 +769,32 @@
         <div class="reveal-anim bg-white/85 backdrop-blur-md p-8 sm:p-12 border border-white rounded-[2rem] shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-7 space-y-5">
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
-              <!-- 신입 지원자 증명사진 프레임 -->
-              <div class="w-24 h-32 sm:w-28 sm:h-36 rounded-2xl overflow-hidden border-2 border-white ring-1 ring-[#E4D9F0] shadow-[0_12px_28px_-8px_rgba(42,36,51,0.22)] bg-white shrink-0">
-                <img
-                  src="assets/profile_photo.jpg"
-                  alt="조재형 프로필 사진"
-                  class="w-full h-full object-cover object-top"
-                />
-              </div>
+              <!-- 신입 지원자 인스타 스토리 동그라미 프로필 (클릭 시 360° D5 공간 뷰어 오픈) -->
+              <button
+                type="button"
+                onclick="openStory360Modal()"
+                title="클릭하여 360° D5 공간 뷰어 보기"
+                class="relative group shrink-0 cursor-pointer focus:outline-none"
+              >
+                <div class="ig-story-ring w-28 h-28 sm:w-32 sm:h-32 shadow-md">
+                  <div class="w-full h-full rounded-full p-[3px] bg-white">
+                    <div class="w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center">
+                      <img
+                        src="assets/profile_photo.jpg"
+                        alt="조재형 프로필 사진 (클릭 시 360도 뷰어)"
+                        class="w-full h-full object-cover scale-[0.94] group-hover:scale-100 transition-transform duration-300"
+                        style="object-position: 50% 36%;"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <span
+                  class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold text-white shadow-md whitespace-nowrap border-2 border-white"
+                  style="background: linear-gradient(135deg, #FA7E1E 0%, #D62976 55%, #962FBF 100%);"
+                >
+                  360° VIEW
+                </span>
+              </button>
 
               <div class="space-y-3 min-w-0">
                 <div class="inline-flex items-center gap-2 text-xs font-mono uppercase text-[#C96A88] font-semibold">
@@ -1418,6 +1514,120 @@
   </div>
 
   <!-- ======================================================== -->
+  <!-- ======================================================== -->
+  <!-- ⭐️ [인스타 스토리 × 360° D5 공간 파노라마 뷰어 모달창]      -->
+  <!-- ======================================================== -->
+  <div
+    id="story-360-modal"
+    onclick="closeStory360Modal()"
+    class="fixed inset-0 z-[70] bg-[#100D18]/92 backdrop-blur-xl hidden items-center justify-center p-2 sm:p-6"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="relative w-full max-w-5xl h-[86vh] max-h-[760px] rounded-[2rem] overflow-hidden border border-white/20 shadow-[0_30px_80px_rgba(0,0,0,0.65)] bg-[#14111E] flex flex-col"
+    >
+      <!-- 인스타 스토리 스타일 상단 프로그레스 바 + 헤더 -->
+      <div class="absolute inset-x-0 top-0 z-20 p-3.5 sm:p-4 bg-gradient-to-b from-black/75 via-black/35 to-transparent pointer-events-none">
+        <div id="story-360-bars" class="grid grid-cols-5 gap-1.5 mb-3">
+          <div class="h-1 rounded-full bg-white/30 overflow-hidden"><div class="h-full bg-white w-full"></div></div>
+          <div class="h-1 rounded-full bg-white/30 overflow-hidden"><div class="h-full bg-white w-0"></div></div>
+          <div class="h-1 rounded-full bg-white/30 overflow-hidden"><div class="h-full bg-white w-0"></div></div>
+          <div class="h-1 rounded-full bg-white/30 overflow-hidden"><div class="h-full bg-white w-0"></div></div>
+          <div class="h-1 rounded-full bg-white/30 overflow-hidden"><div class="h-full bg-white w-0"></div></div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pointer-events-auto">
+          <div class="flex items-center gap-2.5">
+            <div class="ig-story-ring w-10 h-10 p-[2px]">
+              <div class="w-full h-full rounded-full overflow-hidden bg-white p-[1.5px] flex items-center justify-center">
+                <img src="assets/profile_photo.jpg" alt="조재형" class="w-full h-full rounded-full object-cover scale-[0.94]" style="object-position: 50% 36%;" />
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-white">조재형</span>
+                <span class="px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold text-white" style="background: linear-gradient(135deg, #FA7E1E, #D62976, #962FBF);">360° D5 SPACE</span>
+              </div>
+              <div id="story-360-scene-label" class="text-[11px] font-mono text-white/75">뷰티 팝업스토어 · 360° 파노라마 투어</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              id="story-360-autorotate-btn"
+              onclick="toggleStory360AutoRotate()"
+              class="px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-mono font-bold cursor-pointer backdrop-blur-md"
+            >
+              ⏸ 자동회전 OFF
+            </button>
+            <label
+              title="D5 Render에서 내보낸 360° 파노라마 JPG/PNG 파일 불러오기"
+              class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-mono font-bold cursor-pointer backdrop-blur-md"
+            >
+              <span>📷 360° 파일</span>
+              <input type="file" accept="image/*" onchange="loadCustom360Panorama(this)" class="hidden" />
+            </label>
+            <button
+              type="button"
+              onclick="closeStory360Modal()"
+              class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 border border-white/25 text-white text-sm font-bold flex items-center justify-center cursor-pointer backdrop-blur-md"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 중앙 360° 인터랙티브 파노라마 캔버스 (드래그 360° 회전 · 좌/우 클릭 스토리 전환 · 휠 줌) -->
+      <div class="relative flex-1 w-full h-full overflow-hidden select-none">
+        <canvas id="story-360-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+        <!-- 좌/우 인스타 스토리 넘기기 버튼 -->
+        <button
+          type="button"
+          onclick="stepStory360Scene(-1)"
+          title="이전 스토리"
+          class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/35 hover:bg-black/65 border border-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer backdrop-blur-sm transition-all"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          onclick="stepStory360Scene(1)"
+          title="다음 스토리"
+          class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/35 hover:bg-black/65 border border-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer backdrop-blur-sm transition-all"
+        >
+          ›
+        </button>
+        <!-- 첫 진입 시 360° 드래그 안내 플로팅 배지 (드래그하면 자연스럽게 숨김) -->
+        <div
+          id="story-360-drag-hint"
+          class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none transition-opacity duration-300"
+        >
+          <div class="px-5 py-2.5 rounded-full bg-black/60 backdrop-blur-md border border-white/30 text-white shadow-2xl flex items-center gap-3 text-xs sm:text-sm font-mono font-bold">
+            <span class="text-amber-300 text-base">◀</span>
+            <span>마우스로 드래그하여 360° 회전</span>
+            <span class="text-amber-300 text-base">▶</span>
+          </div>
+        </div>
+        <!-- 중앙 하단 조작 안내 & 씬 전환 버튼 -->
+        <div class="absolute inset-x-0 bottom-0 z-20 p-3.5 sm:p-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-wrap items-center justify-between gap-2">
+          <div id="story-360-scene-tabs" class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="selectStory360Scene(0)" class="story-360-tab px-3 py-1 rounded-full text-[11px] font-bold bg-white text-[#1E1B24] cursor-pointer">1. 입구 &amp; 진열존</button>
+            <button type="button" onclick="selectStory360Scene(1)" class="story-360-tab px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 hover:bg-white/25 cursor-pointer">2. 메인 홀</button>
+            <button type="button" onclick="selectStory360Scene(2)" class="story-360-tab px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 hover:bg-white/25 cursor-pointer">3. 퍼스널컬러존</button>
+            <button type="button" onclick="selectStory360Scene(3)" class="story-360-tab px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 hover:bg-white/25 cursor-pointer">4. 포토존</button>
+            <button type="button" onclick="selectStory360Scene(4)" class="story-360-tab px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 hover:bg-white/25 cursor-pointer">5. 라운지 &amp; 출구</button>
+          </div>
+          <div class="flex items-center gap-2 text-[10.5px] font-mono text-white/80">
+            <span id="story-360-angle">0° · 360° DRAG</span>
+            <span class="hidden sm:inline">|</span>
+            <span class="hidden sm:inline">마우스 드래그: 360° 회전 · 휠: 줌</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ⭐️ [이력서·자소서 & 포트폴리오 비공개 열람 요청 모달창]     -->
   <!-- ======================================================== -->
   <div
@@ -12473,6 +12683,292 @@ ${sourceText || '(초안 없음. 해당 항목에 어울리는 최상의 실무 
       loadNotebookPages();
       syncNotebookPanel();
     });
+
+    // ========================================================
+    // ⭐️ [인스타 스토리 프로필 클릭 → 360° D5 공간 파노라마 뷰어 엔진] ⭐️
+    // ========================================================
+    const STORY_360_SCENES = [
+      { title: '뷰티 팝업스토어 · 입구 & 회전 진열존', src: 'assets/renders/popup_render_02_display.png' },
+      { title: '뷰티 팝업스토어 · 메인 홀 공간', src: 'assets/renders/popup_render_01_store.png' },
+      { title: '뷰티 팝업스토어 · 퍼스널컬러 메이크업존', src: 'assets/renders/popup_render_03_makeup.png' },
+      { title: '뷰티 팝업스토어 · 포토존 스테이지', src: 'assets/renders/popup_render_05_boutique.png' },
+      { title: '뷰티 팝업스토어 · 라운지 & 출구 동선', src: 'assets/renders/popup_render_04_lounge.png' }
+    ];
+
+    let story360Open = false;
+    let story360SceneIdx = 0;
+    let story360AutoRotate = false;
+    let story360HasDragged = false;
+    let story360Yaw = 0;       // 0 ~ 1 (360deg normalized)
+    let story360Pitch = 0;     // -0.22 ~ 0.22
+    let story360Zoom = 1.0;    // 0.85 ~ 1.85
+    let story360Dragging = false;
+    let story360LastX = 0, story360LastY = 0;
+    let story360VelX = 0;
+    let story360Raf = null;
+    let story360Img = null;
+    let story360CustomTitle = null;
+    let story360Bound = false;
+
+    function loadStory360Image(src, customTitle = null) {
+      story360CustomTitle = customTitle;
+      const img = new Image();
+      img.onload = () => {
+        story360Img = img;
+        const lbl = document.getElementById('story-360-scene-label');
+        if (lbl) lbl.textContent = customTitle || STORY_360_SCENES[story360SceneIdx].title;
+      };
+      img.src = src;
+    }
+
+    function updateStory360TabsUI() {
+      document.querySelectorAll('#story-360-scene-tabs .story-360-tab').forEach((btn, i) => {
+        if (i === story360SceneIdx && !story360CustomTitle) {
+          btn.className = 'story-360-tab px-3 py-1 rounded-full text-[11px] font-bold bg-white text-[#1E1B24] cursor-pointer';
+        } else {
+          btn.className = 'story-360-tab px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 hover:bg-white/25 cursor-pointer';
+        }
+      });
+      const bars = document.querySelectorAll('#story-360-bars > div > div');
+      bars.forEach((bar, i) => {
+        bar.style.width = i <= story360SceneIdx ? '100%' : '0%';
+      });
+    }
+
+    function selectStory360Scene(idx) {
+      story360SceneIdx = Math.max(0, Math.min(STORY_360_SCENES.length - 1, idx));
+      story360Yaw = 0;
+      story360Pitch = 0;
+      loadStory360Image(STORY_360_SCENES[story360SceneIdx].src, null);
+      updateStory360TabsUI();
+    }
+
+    function stepStory360Scene(dir) {
+      const next = (story360SceneIdx + dir + STORY_360_SCENES.length) % STORY_360_SCENES.length;
+      selectStory360Scene(next);
+    }
+
+    function loadCustom360Panorama(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      story360Yaw = 0;
+      story360Pitch = 0;
+      loadStory360Image(url, `D5 360° 파노라마 · ${file.name}`);
+      updateStory360TabsUI();
+    }
+
+    function toggleStory360AutoRotate() {
+      story360AutoRotate = !story360AutoRotate;
+      const btn = document.getElementById('story-360-autorotate-btn');
+      if (btn) btn.textContent = story360AutoRotate ? '🔄 자동회전 ON' : '⏸ 자동회전 OFF';
+    }
+
+    function bindStory360Events() {
+      if (story360Bound) return;
+      const canvas = document.getElementById('story-360-canvas');
+      if (!canvas) return;
+      story360Bound = true;
+
+      let downX = 0, downY = 0, movedDist = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        story360Dragging = true;
+        story360LastX = e.clientX;
+        story360LastY = e.clientY;
+        downX = e.clientX;
+        downY = e.clientY;
+        movedDist = 0;
+        story360VelX = 0;
+        canvas.setPointerCapture?.(e.pointerId);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!story360Dragging) return;
+        const dx = e.clientX - story360LastX;
+        const dy = e.clientY - story360LastY;
+        story360LastX = e.clientX;
+        story360LastY = e.clientY;
+        movedDist += Math.hypot(dx, dy);
+        if (movedDist > 5) {
+          story360HasDragged = true;
+          const hint = document.getElementById('story-360-drag-hint');
+          if (hint) hint.style.opacity = '0';
+        }
+        story360Yaw -= dx / 650;
+        story360VelX = -dx / 650;
+        story360Pitch = Math.max(-0.22, Math.min(0.22, story360Pitch - dy / 800));
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (!story360Dragging) return;
+        story360Dragging = false;
+        // 드래그가 아닌 단순 클릭(이동거리 6px 미만) 시 인스타 스토리처럼 우측 클릭=다음, 좌측 클릭=이전
+        if (movedDist < 6) {
+          const rect = canvas.getBoundingClientRect();
+          const relX = (e.clientX - rect.left) / Math.max(rect.width, 1);
+          if (relX >= 0.55) {
+            stepStory360Scene(1);
+          } else if (relX <= 0.35) {
+            stepStory360Scene(-1);
+          }
+        }
+      });
+      canvas.addEventListener('wheel', (e) => {
+        if (!story360Open) return;
+        e.preventDefault();
+        story360Zoom = Math.max(0.9, Math.min(1.9, story360Zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
+      }, { passive: false });
+    }
+
+    function renderStory360Loop() {
+      if (!story360Open) {
+        story360Raf = null;
+        return;
+      }
+      const canvas = document.getElementById('story-360-canvas');
+      if (canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(10, Math.round(rect.width));
+        const h = Math.max(10, Math.round(rect.height));
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#120F1C';
+          ctx.fillRect(0, 0, w, h);
+
+          if (!story360Dragging) {
+            if (Math.abs(story360VelX) > 0.0001) {
+              story360Yaw += story360VelX;
+              story360VelX *= 0.92;
+            } else if (story360AutoRotate) {
+              story360Yaw += 0.00075;
+            }
+          }
+          story360Yaw = ((story360Yaw % 1) + 1) % 1;
+
+          if (story360Img && story360Img.naturalWidth > 0) {
+            // 360° 무봉제(Seamless) 파노라마 타일 투영 (드래그/줌/상하 틸트)
+            const iw = story360Img.naturalWidth;
+            const ih = story360Img.naturalHeight;
+            const drawH = h * 1.38 * story360Zoom;
+            const drawW = drawH * (iw / ih);
+            const offsetY = (h - drawH) * 0.5 + story360Pitch * (drawH - h);
+            const startX = -(story360Yaw * drawW);
+
+            // 좌우 무봉제 360° 래핑 (미러 타일링으로 16:9 컷도 이음새 없이 부드럽게 360° 연결)
+            const isEquirect = (iw / ih) >= 1.9;
+            for (let k = -1; k <= 3; k++) {
+              const xPos = startX + k * drawW;
+              if (xPos + drawW < -2 || xPos > w + 2) continue;
+              ctx.save();
+              if (!isEquirect && (Math.abs(k) % 2 === 1)) {
+                ctx.translate(xPos + drawW, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(story360Img, 0, offsetY, drawW + 1, drawH);
+              } else {
+                ctx.drawImage(story360Img, xPos, offsetY, drawW + 1, drawH);
+              }
+              ctx.restore();
+            }
+          }
+
+          const deg = Math.round(story360Yaw * 360) % 360;
+          const angEl = document.getElementById('story-360-angle');
+          if (angEl) angEl.textContent = `${String(deg).padStart(3, '0')}° / 360°`;
+
+          // 실시간 360° 나침반 눈금 바 (마우스 드래그 시 회전 각도가 한눈에 보이도록)
+          const barW = Math.min(340, w - 48);
+          const barX = (w - barW) * 0.5;
+          const barY = h - 76;
+          ctx.save();
+          ctx.fillStyle = 'rgba(14, 12, 24, 0.62)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(barX, barY, barW, 24, 12) : ctx.rect(barX, barY, barW, 24);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.rect(barX + 8, barY, barW - 16, 24);
+          ctx.clip();
+
+          const pxPerDeg = 2.6;
+          const centerX = w * 0.5;
+          const cardinals = { 0: 'N 0°', 90: 'E 90°', 180: 'S 180°', 270: 'W 270°' };
+          ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          for (let d = -90; d <= 450; d += 15) {
+            let diff = d - (story360Yaw * 360);
+            if (diff < -180) diff += 360;
+            if (diff > 180) diff -= 360;
+            const tx = centerX + diff * pxPerDeg;
+            if (tx < barX + 10 || tx > barX + barW - 10) continue;
+            const normD = ((d % 360) + 360) % 360;
+            if (cardinals[normD]) {
+              ctx.fillStyle = '#FCD34D';
+              ctx.fillText(cardinals[normD], tx, barY + 12.5);
+            } else if (normD % 45 === 0) {
+              ctx.fillStyle = 'rgba(255,255,255,0.75)';
+              ctx.fillText(`${normD}°`, tx, barY + 12.5);
+            } else {
+              ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+              ctx.beginPath();
+              ctx.moveTo(tx, barY + 8);
+              ctx.lineTo(tx, barY + 16);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          // 중앙 현재 각도 포인터 삼각형
+          ctx.fillStyle = '#F472B6';
+          ctx.beginPath();
+          ctx.moveTo(centerX, barY - 2);
+          ctx.lineTo(centerX - 4.5, barY - 8);
+          ctx.lineTo(centerX + 4.5, barY - 8);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      story360Raf = requestAnimationFrame(renderStory360Loop);
+    }
+
+    function openStory360Modal() {
+      const modal = document.getElementById('story-360-modal');
+      if (!modal) return;
+      story360Open = true;
+      story360AutoRotate = false;
+      story360HasDragged = false;
+      const autoBtn = document.getElementById('story-360-autorotate-btn');
+      if (autoBtn) autoBtn.textContent = '⏸ 자동회전 OFF';
+      const hint = document.getElementById('story-360-drag-hint');
+      if (hint) hint.style.opacity = '1';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      bindStory360Events();
+      if (!story360Img) {
+        selectStory360Scene(0);
+      } else {
+        updateStory360TabsUI();
+      }
+      if (!story360Raf) story360Raf = requestAnimationFrame(renderStory360Loop);
+    }
+
+    function closeStory360Modal() {
+      const modal = document.getElementById('story-360-modal');
+      if (!modal) return;
+      story360Open = false;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
 
     function toggleMiniSketchUp() {
       miniSuOpen = !miniSuOpen;
