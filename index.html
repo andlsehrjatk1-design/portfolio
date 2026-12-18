@@ -1049,6 +1049,17 @@
           <span class="hidden sm:inline [writing-mode:vertical-rl] tracking-widest uppercase text-[10px]">PHOTO</span>
           <span id="photo-arrow" class="text-[10px]">◀</span>
         </button>
+        <button
+          type="button"
+          onclick="toggleVideoPanel()"
+          id="video-toggle-btn"
+          class="pointer-events-auto px-2.5 py-4 bg-[#2A2433] hover:bg-[#C96A88] text-white border border-r-0 border-white/30 rounded-l-2xl shadow-lg flex flex-col items-center gap-1.5 text-[11px] font-mono font-bold transition-colors cursor-pointer"
+          title="VIDEO 열기 / 접기"
+        >
+          <span>🎬</span>
+          <span class="hidden sm:inline [writing-mode:vertical-rl] tracking-widest uppercase text-[10px]">VIDEO</span>
+          <span id="video-arrow" class="text-[10px]">◀</span>
+        </button>
       </div>
 
       <!-- 스케치업 본체 -->
@@ -1316,6 +1327,34 @@
         <div class="pt-1.5 border-t border-[#ECE4F3] flex items-center justify-between text-[10px] font-mono text-[#6E647D] shrink-0">
           <span>3D 모델링 작업 과정</span>
           <span class="font-bold text-[#2A2433]">WORK IN PROGRESS</span>
+        </div>
+      </div>
+
+      <!-- VIDEO 패널 (PHOTO 바로 밑 탭) -->
+      <div
+        id="video-panel"
+        class="hidden pointer-events-auto w-[360px] sm:w-[560px] h-full backdrop-blur-md border-l border-[#E7DFF0] shadow-2xl p-3 flex flex-col gap-2 text-xs"
+        style="background: linear-gradient(160deg, rgba(253,242,246,0.97) 0%, rgba(250,231,240,0.97) 45%, rgba(237,224,246,0.97) 100%);"
+      >
+        <div class="flex items-center justify-between border-b border-[#EFD3E0] pb-2 shrink-0">
+          <div class="flex items-center gap-1.5 font-mono font-bold text-[#2A2433]">
+            <span class="w-2.5 h-2.5 rounded-full" style="background: linear-gradient(135deg, #D86C94, #8D74D6);"></span>
+            <span>VIDEO</span>
+            <span class="text-[9.5px] font-normal text-[#7A6B8F] hidden sm:inline">· Carolyn 팝업스토어 워크스루</span>
+          </div>
+          <button type="button" onclick="toggleVideoPanel()" class="px-2 py-0.5 rounded-md bg-white/80 hover:bg-[#FCE0EC] text-[#2A2433] text-[10px] font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="relative flex-1 min-h-0 overflow-hidden rounded-2xl shadow-inner flex items-center justify-center"
+             style="background: radial-gradient(circle at 20% 15%, rgba(255,255,255,0.9), transparent 45%), radial-gradient(circle at 85% 90%, rgba(216,108,148,0.35), transparent 50%), linear-gradient(145deg, #F7DCE7 0%, #EFD9E8 40%, #DCC9EE 75%, #C9D8F2 100%);">
+          <span class="absolute top-3 left-4 font-mono text-[10px] tracking-[0.3em] text-[#B54F78]/70 select-none">CAROLYN</span>
+          <span class="absolute bottom-3 right-4 font-mono text-[10px] tracking-[0.3em] text-[#7A6B8F]/70 select-none">POP-UP STORE</span>
+          <span class="absolute top-8 right-6 text-pink-300/80 text-lg select-none">✦</span>
+          <span class="absolute bottom-10 left-6 text-violet-300/80 text-sm select-none">✦</span>
+          <video id="video-panel-player" class="relative z-10 w-full max-h-full rounded-xl shadow-2xl bg-black" controls loop playsinline preload="metadata"></video>
+        </div>
+        <div class="pt-1.5 border-t border-[#EFD3E0] flex items-center justify-between text-[10px] font-mono text-[#6E647D] shrink-0">
+          <span>뷰티 팝업스토어 공간 워크스루 영상</span>
+          <span class="font-bold text-[#2A2433]">44 SEC</span>
         </div>
       </div>
 </aside>
@@ -12391,8 +12430,36 @@ ${sourceText || '(초안 없음. 해당 항목에 어울리는 최상의 실무 
         if (miniSuOpen) { miniSuOpen = false; syncMiniSketchUp(); }
         if (notebookOpen) { notebookOpen = false; syncNotebookPanel(); }
         if (calcOpen) { calcOpen = false; syncCalcPanel(); }
+        if (videoOpen) { videoOpen = false; syncVideoPanel(); }
       }
       syncPhotoPanel();
+    }
+    let videoOpen = false;
+    function syncVideoPanel() {
+      const panel = document.getElementById('video-panel');
+      const arrow = document.getElementById('video-arrow');
+      const player = document.getElementById('video-panel-player');
+      if (!panel || !arrow) return;
+      if (videoOpen) {
+        if (player && !player.src) player.src = 'video.mp4';
+        panel.classList.remove('hidden');
+        arrow.textContent = '▶';
+        if (player) { player.muted = true; player.play().catch(() => {}); }
+      } else {
+        panel.classList.add('hidden');
+        arrow.textContent = '◀';
+        if (player) player.pause();
+      }
+    }
+    function toggleVideoPanel() {
+      videoOpen = !videoOpen;
+      if (videoOpen) {
+        if (miniSuOpen) { miniSuOpen = false; syncMiniSketchUp(); }
+        if (notebookOpen) { notebookOpen = false; syncNotebookPanel(); }
+        if (calcOpen) { calcOpen = false; syncCalcPanel(); }
+        if (photoOpen) { photoOpen = false; syncPhotoPanel(); }
+      }
+      syncVideoPanel();
     }
 
     function toggleCalcSound() {
